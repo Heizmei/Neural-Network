@@ -24,6 +24,7 @@
 *.so.*
 
 # Fortran module files
+*.vs
 *.mod
 *.smod
 
@@ -65,4 +66,5 @@ vcpkg_installed/
 
 # test output & cache
 Testing/
+Data/
 .cache/
