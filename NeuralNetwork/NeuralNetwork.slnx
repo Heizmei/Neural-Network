@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="NeuralNetwork.vcxproj" />
+  <Project Path="NeuralNetwork.vcxproj" Id="a751a90c-f4f6-4010-8da5-b6f9008b6a28" />
 </Solution>
