@@ -1,0 +1,177 @@
+#include "PathResolver.h"
+#include "ressources.h"
+#include <windows.h>
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <cstdlib>
+
+namespace fs = std::filesystem;
+
+fs::path PathResolver::getExecutableDir() {
+    char buffer[MAX_PATH];
+    DWORD len = GetModuleFileNameA(nullptr, buffer, MAX_PATH);
+    if (len == 0 || len == MAX_PATH) {
+        return fs::current_path();
+    }
+    return fs::path(buffer).parent_path();
+}
+
+fs::path PathResolver::extractEmbeddedStarbreaker(const fs::path& binDir) {
+    std::error_code ec;
+    fs::create_directories(binDir, ec);
+    fs::path outExe = binDir / "starbreaker.exe";
+
+    // Localise la ressource binaire RCDATA dans l'exécutable courant
+    HRSRC hRes = FindResourceA(nullptr, MAKEINTRESOURCEA(IDR_STARBREAKER_EXE), MAKEINTRESOURCEA(10));
+    if (!hRes) {
+        std::cerr << "[Erreur] Ressource starbreaker.exe introuvable dans le binaire.\n";
+        return {};
+    }
+
+    DWORD resSize = SizeofResource(nullptr, hRes);
+    HGLOBAL hData = LoadResource(nullptr, hRes);
+    if (!hData) return {};
+
+    const void* pData = LockResource(hData);
+    if (!pData) return {};
+
+    // Évite de réécrire l'outil s'il est déjà extrait avec la bonne taille
+    if (fs::exists(outExe, ec) && fs::file_size(outExe, ec) == resSize) {
+        return outExe;
+    }
+
+    std::ofstream outFile(outExe, std::ios::binary | std::ios::trunc);
+    if (!outFile) {
+        std::cerr << "[Erreur] Impossible d'ecrire : " << outExe.string() << "\n";
+        return {};
+    }
+
+    outFile.write(static_cast<const char*>(pData), resSize);
+    outFile.close();
+    return outExe;
+}
+
+fs::path PathResolver::findFromRsiLogs() {
+    char* appData = nullptr;
+    size_t len = 0;
+    if (_dupenv_s(&appData, &len, "APPDATA") != 0 || appData == nullptr) {
+        return {};
+    }
+
+    fs::path logPath = fs::path(appData) / "rsilauncher" / "logs" / "log.log";
+    free(appData);
+
+    std::error_code ec;
+    if (!fs::exists(logPath, ec)) return {};
+
+    std::ifstream file(logPath);
+    std::string line;
+    fs::path foundP4k;
+
+    while (std::getline(file, line)) {
+        size_t pos = line.find("StarCitizen");
+        if (pos != std::string::npos) {
+            size_t drivePos = line.rfind(":\\", pos);
+            if (drivePos == std::string::npos) drivePos = line.rfind(":/", pos);
+
+            if (drivePos != std::string::npos && drivePos >= 1) {
+                std::string candidate = line.substr(drivePos - 1, (pos - (drivePos - 1)) + 11);
+                fs::path p4k = fs::path(candidate) / "LIVE" / "Data.p4k";
+                if (fs::exists(p4k, ec)) {
+                    foundP4k = p4k;
+                }
+            }
+        }
+    }
+    return foundP4k;
+}
+
+fs::path PathResolver::scanLocalDrives() {
+    const std::vector<std::string> commonSuffixes = {
+        "Program Files\\Roberts Space Industries\\StarCitizen\\LIVE\\Data.p4k",
+        "Roberts Space Industries\\StarCitizen\\LIVE\\Data.p4k",
+        "StarCitizen\\LIVE\\Data.p4k",
+        "Games\\StarCitizen\\LIVE\\Data.p4k",
+        "Jeux\\StarCitizen\\LIVE\\Data.p4k"
+    };
+
+    std::error_code ec;
+    for (char drive = 'C'; drive <= 'Z'; ++drive) {
+        std::string root = std::string(1, drive) + ":\\";
+        UINT type = GetDriveTypeA(root.c_str());
+        if (type != DRIVE_FIXED && type != DRIVE_REMOVABLE) continue;
+
+        for (const auto& suffix : commonSuffixes) {
+            fs::path candidate = fs::path(root) / suffix;
+            if (fs::exists(candidate, ec)) {
+                return candidate;
+            }
+        }
+    }
+    return {};
+}
+
+fs::path PathResolver::findStarCitizenP4k(const fs::path& configFile) {
+    std::error_code ec;
+
+    // 1. Vérifie le cache config.cfg
+    if (fs::exists(configFile, ec)) {
+        std::ifstream in(configFile);
+        std::string savedPath;
+        if (std::getline(in, savedPath) && !savedPath.empty()) {
+            fs::path p(savedPath);
+            if (fs::exists(p, ec)) {
+                return p;
+            }
+        }
+    }
+
+    // 2. Détection via les logs du RSI Launcher
+    fs::path detected = findFromRsiLogs();
+
+    // 3. Sinon, scan des disques locaux
+    if (detected.empty()) {
+        detected = scanLocalDrives();
+    }
+
+    // 4. Fallback manuel si installation atypique
+    while (detected.empty()) {
+        std::cout << "[Config] Star Citizen introuvable automatiquement.\n"
+            << "Colle le chemin de ton dossier LIVE (ex: D:\\StarCitizen\\LIVE) : ";
+        std::string userInput;
+        std::getline(std::cin, userInput);
+
+        if (!userInput.empty() && userInput.front() == '"') userInput.erase(0, 1);
+        if (!userInput.empty() && userInput.back() == '"') userInput.pop_back();
+
+        fs::path p(userInput);
+        if (p.filename() != "Data.p4k") {
+            p /= "Data.p4k";
+        }
+        if (fs::exists(p, ec)) {
+            detected = p;
+        }
+        else {
+            std::cerr << "[Erreur] Fichier Data.p4k introuvable a cet emplacement.\n";
+        }
+    }
+
+    std::ofstream out(configFile);
+    out << detected.string() << "\n";
+    return detected;
+}
+
+AppPaths PathResolver::resolveAll() {
+    std::error_code ec;
+    AppPaths paths;
+
+    paths.appRoot = getExecutableDir();
+    paths.dataDir = paths.appRoot / "data";
+    fs::create_directories(paths.dataDir, ec);
+
+    paths.starbreakerExe = extractEmbeddedStarbreaker(paths.dataDir / "bin");
+    paths.scDataP4k = findStarCitizenP4k(paths.dataDir / "config.cfg");
+
+    return paths;
+}

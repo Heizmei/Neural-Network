@@ -1,0 +1,12 @@
+{
+    "Version": "1.2",
+    "Data": {
+        "Source": "c:\\dev\\neural-network\\neuralnetwork\\neuralnetwork.rc",
+        "ProvidedModule": "",
+        "Includes": [
+            "c:\\dev\\neural-network\\neuralnetwork\\include\\ressources.h"
+        ],
+        "ImportedModules": [],
+        "ImportedHeaderUnits": []
+    }
+}

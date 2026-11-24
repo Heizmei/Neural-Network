@@ -1,0 +1,3 @@
+#include "Include/ressources.h"
+
+IDR_STARBREAKER_EXE RCDATA "../Tools/starbreaker.exe"

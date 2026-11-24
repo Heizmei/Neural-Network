@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "NeuralNetwork\\x64\\Debug\\PathResolver.obj",
+            "outputs": [
+                "NeuralNetwork\\x64\\Debug\\PathResolver.cpp.obj.dt.module.json",
+                "NeuralNetwork\\x64\\Debug\\PathResolver.cpp.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}
