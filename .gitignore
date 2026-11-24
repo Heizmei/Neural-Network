@@ -67,4 +67,5 @@ vcpkg_installed/
 # test output & cache
 Testing/
 Data/
+NeuralNetwork/x64/
 .cache/
