@@ -5,29 +5,31 @@
 
 namespace fs = std::filesystem;
 
-DataExtractor::DataExtractor(std::string toolPath, std::string p4kPath, std::string outputDir)
-    : m_toolPath(std::move(toolPath)), m_p4kPath(std::move(p4kPath)), m_outputDir(std::move(outputDir)) {
+DataExtractor::DataExtractor(std::string toolPath, std::string p4kPath, std::string outputDir) : m_toolPath(std::move(toolPath)), m_p4kPath(std::move(p4kPath)), m_outputDir(std::move(outputDir)) {
 }
 
-long long DataExtractor::getCurrentP4kTimestamp() const {
+long long DataExtractor::getCurrentP4kTimestamp() const 
+{
     auto ftime = fs::last_write_time(m_p4kPath);
     return ftime.time_since_epoch().count();
 }
 
-long long DataExtractor::readSavedTimestamp(const fs::path& stampFile) const {
+long long DataExtractor::readSavedTimestamp(const fs::path& stampFile) const
+{
     std::ifstream in(stampFile);
     long long ts = 0;
     if (in >> ts) return ts;
     return 0;
 }
 
-void DataExtractor::writeSavedTimestamp(const fs::path& stampFile, long long ts) const {
+void DataExtractor::writeSavedTimestamp(const fs::path& stampFile, long long ts) const
+{
     std::ofstream out(stampFile);
     out << ts;
 }
 
-bool DataExtractor::runCommand(const std::string& args) const {
-    // Double paire de guillemets obligatoire pour cmd.exe sous Windows
+bool DataExtractor::runCommand(const std::string& args) const 
+{
     std::string fullCmd = "\"\"" + m_toolPath + "\" " + args + "\"";
     std::cout << "[Extractor] Execution : " << fullCmd << "\n";
 
@@ -35,7 +37,8 @@ bool DataExtractor::runCommand(const std::string& args) const {
     return exitCode == 0;
 }
 
-bool DataExtractor::syncGameData() {
+bool DataExtractor::syncGameData() 
+{
     if (!fs::exists(m_p4kPath)) {
         std::cerr << "Data.p4k introuvable : " << m_p4kPath << "\n";
         return false;
@@ -54,29 +57,24 @@ bool DataExtractor::syncGameData() {
 
     std::cout << "[Extractor] Nouveau patch detecte, extraction en cours...\n";
 
-    // On indique à StarBreaker quel Data.p4k utiliser via SC_DATA_P4K
     _putenv_s("SC_DATA_P4K", m_p4kPath.c_str());
-
-    // Nettoie le "/" final de m_outputDir (ex: ".../data/" -> ".../data") pour éviter les bugs de guillemets
     std::string cleanOutDir = m_outputDir;
+
     if (!cleanOutDir.empty() && (cleanOutDir.back() == '/' || cleanOutDir.back() == '\\')) {
         cleanOutDir.pop_back();
     }
-
-    // 1. Extraction du dictionnaire de noms (global.ini) via --filter
     std::string locArgs = "p4k extract -o \"" + cleanOutDir + "\" --filter \"**/english/global.ini\"";
+
     if (!runCommand(locArgs)) {
         std::cerr << "[Erreur] Echec de l'extraction de global.ini\n";
         return false;
     }
-
-    // 2. Export des entites DataCore (vaisseaux, armes, composants) en JSON
     std::string dcbArgs = "dcb extract --format json -o \"" + cleanOutDir + "/entities\"";
+
     if (!runCommand(dcbArgs)) {
         std::cerr << "[Erreur] Echec de l'export DataCore JSON\n";
         return false;
     }
-
     writeSavedTimestamp(stampFile, currentTs);
     std::cout << "[Extractor] Extraction terminee avec succes.\n";
     return true;

@@ -8,7 +8,8 @@
 
 namespace fs = std::filesystem;
 
-fs::path PathResolver::getExecutableDir() {
+fs::path PathResolver::getExecutableDir() 
+{
     char buffer[MAX_PATH];
     DWORD len = GetModuleFileNameA(nullptr, buffer, MAX_PATH);
     if (len == 0 || len == MAX_PATH) {
@@ -17,11 +18,11 @@ fs::path PathResolver::getExecutableDir() {
     return fs::path(buffer).parent_path();
 }
 
-static fs::path findWeightsRoot(const fs::path& exeDir) {
+static fs::path findWeightsRoot(const fs::path& exeDir)
+{
     std::error_code ec;
     fs::path dir = exeDir;
 
-    // 1. En dev / via Git : remonte jusqu'a la racine du projet (.vcxproj, main.cpp ou .git)
     for (int depth = 0; depth < 5 && !dir.empty(); ++depth) {
         if (fs::exists(dir / "main.cpp", ec) || fs::exists(dir / ".git", ec)) {
             return dir;
@@ -34,16 +35,14 @@ static fs::path findWeightsRoot(const fs::path& exeDir) {
         if (dir == dir.parent_path()) break;
         dir = dir.parent_path();
     }
-
-    // 2. En distribution standalone (.exe seul)
     return exeDir;
 }
 
-static void extractDefaultWeights(const fs::path& weightsDir) {
+static void extractDefaultWeights(const fs::path& weightsDir)
+{
     std::error_code ec;
     fs::path outWeights = weightsDir / "search_mlp.weights";
 
-    // Ne jamais ecraser un fichier deja present pour conserver l'entrainement local
     if (fs::exists(outWeights, ec) && fs::file_size(outWeights, ec) > 0) {
         return;
     }
@@ -64,52 +63,56 @@ static void extractDefaultWeights(const fs::path& weightsDir) {
     }
 }
 
-fs::path PathResolver::extractEmbeddedStarbreaker(const fs::path& binDir) {
+fs::path PathResolver::extractEmbeddedStarbreaker(const fs::path& binDir)
+{
     std::error_code ec;
     fs::create_directories(binDir, ec);
     fs::path outExe = binDir / "starbreaker.exe";
-
     HRSRC hRes = FindResourceA(nullptr, MAKEINTRESOURCEA(IDR_STARBREAKER_EXE), MAKEINTRESOURCEA(10));
+
     if (!hRes) {
         std::cerr << "[Erreur] Ressource starbreaker.exe introuvable dans le binaire.\n";
         return {};
     }
-
     DWORD resSize = SizeofResource(nullptr, hRes);
     HGLOBAL hData = LoadResource(nullptr, hRes);
-    if (!hData) return {};
 
+    if (!hData)
+        return {};
     const void* pData = LockResource(hData);
-    if (!pData) return {};
+
+    if (!pData)
+        return {};
 
     if (fs::exists(outExe, ec) && fs::file_size(outExe, ec) == resSize) {
         return outExe;
     }
-
     std::ofstream outFile(outExe, std::ios::binary | std::ios::trunc);
+
     if (!outFile) {
         std::cerr << "[Erreur] Impossible d'ecrire : " << outExe.string() << "\n";
         return {};
     }
-
     outFile.write(static_cast<const char*>(pData), resSize);
     outFile.close();
     return outExe;
 }
 
-fs::path PathResolver::findFromRsiLogs() {
+fs::path PathResolver::findFromRsiLogs() 
+{
     char* appData = nullptr;
     size_t len = 0;
+
     if (_dupenv_s(&appData, &len, "APPDATA") != 0 || appData == nullptr) {
         return {};
     }
 
     fs::path logPath = fs::path(appData) / "rsilauncher" / "logs" / "log.log";
     free(appData);
-
     std::error_code ec;
-    if (!fs::exists(logPath, ec)) return {};
 
+    if (!fs::exists(logPath, ec))
+        return {};
     std::ifstream file(logPath);
     std::string line;
     fs::path foundP4k;
@@ -123,6 +126,7 @@ fs::path PathResolver::findFromRsiLogs() {
             if (drivePos != std::string::npos && drivePos >= 1) {
                 std::string candidate = line.substr(drivePos - 1, (pos - (drivePos - 1)) + 11);
                 fs::path p4k = fs::path(candidate) / "LIVE" / "Data.p4k";
+
                 if (fs::exists(p4k, ec)) {
                     foundP4k = p4k;
                 }
@@ -132,7 +136,8 @@ fs::path PathResolver::findFromRsiLogs() {
     return foundP4k;
 }
 
-fs::path PathResolver::scanLocalDrives() {
+fs::path PathResolver::scanLocalDrives()
+{
     const std::vector<std::string> commonSuffixes = {
         "Program Files\\Roberts Space Industries\\StarCitizen\\LIVE\\Data.p4k",
         "Roberts Space Industries\\StarCitizen\\LIVE\\Data.p4k",
@@ -145,7 +150,8 @@ fs::path PathResolver::scanLocalDrives() {
     for (char drive = 'C'; drive <= 'Z'; ++drive) {
         std::string root = std::string(1, drive) + ":\\";
         UINT type = GetDriveTypeA(root.c_str());
-        if (type != DRIVE_FIXED && type != DRIVE_REMOVABLE) continue;
+        if (type != DRIVE_FIXED && type != DRIVE_REMOVABLE)
+            continue;
 
         for (const auto& suffix : commonSuffixes) {
             fs::path candidate = fs::path(root) / suffix;
@@ -157,7 +163,8 @@ fs::path PathResolver::scanLocalDrives() {
     return {};
 }
 
-fs::path PathResolver::findStarCitizenP4k(const fs::path& configFile) {
+fs::path PathResolver::findStarCitizenP4k(const fs::path& configFile)
+{
     std::error_code ec;
 
     if (fs::exists(configFile, ec)) {
@@ -170,7 +177,6 @@ fs::path PathResolver::findStarCitizenP4k(const fs::path& configFile) {
             }
         }
     }
-
     fs::path detected = findFromRsiLogs();
 
     if (detected.empty()) {
@@ -185,11 +191,12 @@ fs::path PathResolver::findStarCitizenP4k(const fs::path& configFile) {
 
         if (!userInput.empty() && userInput.front() == '"') userInput.erase(0, 1);
         if (!userInput.empty() && userInput.back() == '"') userInput.pop_back();
-
         fs::path p(userInput);
+
         if (p.filename() != "Data.p4k") {
             p /= "Data.p4k";
         }
+
         if (fs::exists(p, ec)) {
             detected = p;
         }
@@ -197,13 +204,13 @@ fs::path PathResolver::findStarCitizenP4k(const fs::path& configFile) {
             std::cerr << "[Erreur] Fichier Data.p4k introuvable a cet emplacement.\n";
         }
     }
-
     std::ofstream out(configFile);
     out << detected.string() << "\n";
     return detected;
 }
 
-AppPaths PathResolver::resolveAll() {
+AppPaths PathResolver::resolveAll()
+{
     std::error_code ec;
     AppPaths paths;
 

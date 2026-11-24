@@ -65,7 +65,6 @@ public:
             if (!key.empty() && key[0] == '@') key.erase(0, 1);
 
             std::string lowerKey = toLowerStr(std::move(key));
-            // Retire le marqueur de contexte CIG (",P", ",S", etc.) pour correspondre aux cles "@..." des JSON
             size_t commaPos = lowerKey.find(',');
             if (commaPos != std::string::npos) {
                 dict[lowerKey.substr(0, commaPos)] = val;
@@ -145,11 +144,7 @@ public:
         std::string disp = toLowerStr(entry.displayName);
         std::string intern = toLowerStr(entry.internalName);
         std::string pathStr = toLowerStr(entry.filePath.generic_string());
-
-        // 1. Correspondance exacte ou mot entier exact dans le nom affiche (ex: "morozov" dans "Morozov-SH Core")
         double exactMatch = (disp == q || intern == q || hasExactWord(disp, q)) ? 1.0 : 0.0;
-
-        // 2. Proportion des mots de la requete presents
         std::vector<std::string> tokens = splitWords(q);
         double matchedTokens = 0.0;
         for (const auto& tok : tokens) {
@@ -160,22 +155,13 @@ public:
             }
         }
         double tokenRatio = tokens.empty() ? 0.0 : (matchedTokens / static_cast<double>(tokens.size()));
-
-        // 3. Possede un vrai nom traduit depuis global.ini
         double hasDisplayName = (entry.displayName != entry.internalName) ? 1.0 : 0.0;
-
-        // 4. Taille logarithmique du fichier
         double logSize = std::min(1.0, std::log10(static_cast<double>(entry.fileSize) + 1.0) / 5.5);
-
-        // 5. Variante/sous-objet (peinture, epave, test, IA, skin)
         static const std::vector<std::string> variantKeywords = {
             "paint", "wreck", "derelict", "skin", "tint", "_ai_", "test", "template", "cinematic"
         };
         double isVariant = (containsAny(pathStr, variantKeywords) || containsAny(disp, variantKeywords)) ? 1.0 : 0.0;
-
-        // 6. L'utilisateur a explicitement demande une variante
         double queryWantsVariant = containsAny(q, variantKeywords) ? 1.0 : 0.0;
-
         return { exactMatch, tokenRatio, hasDisplayName, logSize, isVariant, queryWantsVariant };
     }
 
