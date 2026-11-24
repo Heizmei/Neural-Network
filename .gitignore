@@ -35,7 +35,6 @@
 *.lib
 
 # Executables
-*.exe
 *.out
 *.app
 
@@ -66,14 +65,6 @@ vcpkg_installed/
 
 # test output & cache
 Testing/
-Data/
-/x64/
-NeuralNetwork/x64/Debug/data/bin/
-NeuralNetwork/x64/Debug/data/Data/
-NeuralNetwork/x64/Debug/data/entities/
-NeuralNetwork/x64/Debug/data/config.cfg
-NeuralNetwork/x64/Release/data/bin/
-NeuralNetwork/x64/Release/data/Data/
-NeuralNetwork/x64/Release/data/entities/
-NeuralNetwork/x64/Release/data/config.cfg
+x64/
+data/
 .cache/

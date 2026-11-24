@@ -17,12 +17,58 @@ fs::path PathResolver::getExecutableDir() {
     return fs::path(buffer).parent_path();
 }
 
+static fs::path findWeightsRoot(const fs::path& exeDir) {
+    std::error_code ec;
+    fs::path dir = exeDir;
+
+    // 1. En dev / via Git : remonte jusqu'a la racine du projet (.vcxproj, main.cpp ou .git)
+    for (int depth = 0; depth < 5 && !dir.empty(); ++depth) {
+        if (fs::exists(dir / "main.cpp", ec) || fs::exists(dir / ".git", ec)) {
+            return dir;
+        }
+        for (const auto& entry : fs::directory_iterator(dir, ec)) {
+            if (entry.is_regular_file() && entry.path().extension() == ".vcxproj") {
+                return dir;
+            }
+        }
+        if (dir == dir.parent_path()) break;
+        dir = dir.parent_path();
+    }
+
+    // 2. En distribution standalone (.exe seul)
+    return exeDir;
+}
+
+static void extractDefaultWeights(const fs::path& weightsDir) {
+    std::error_code ec;
+    fs::path outWeights = weightsDir / "search_mlp.weights";
+
+    // Ne jamais ecraser un fichier deja present pour conserver l'entrainement local
+    if (fs::exists(outWeights, ec) && fs::file_size(outWeights, ec) > 0) {
+        return;
+    }
+
+    HRSRC hRes = FindResourceA(nullptr, MAKEINTRESOURCEA(IDR_SEARCH_MLP_WEIGHTS), MAKEINTRESOURCEA(10));
+    if (!hRes) return;
+
+    DWORD resSize = SizeofResource(nullptr, hRes);
+    HGLOBAL hData = LoadResource(nullptr, hRes);
+    if (!hData) return;
+
+    const void* pData = LockResource(hData);
+    if (!pData || resSize == 0) return;
+
+    std::ofstream outFile(outWeights, std::ios::binary | std::ios::trunc);
+    if (outFile) {
+        outFile.write(static_cast<const char*>(pData), resSize);
+    }
+}
+
 fs::path PathResolver::extractEmbeddedStarbreaker(const fs::path& binDir) {
     std::error_code ec;
     fs::create_directories(binDir, ec);
     fs::path outExe = binDir / "starbreaker.exe";
 
-    // Localise la ressource binaire RCDATA dans l'exécutable courant
     HRSRC hRes = FindResourceA(nullptr, MAKEINTRESOURCEA(IDR_STARBREAKER_EXE), MAKEINTRESOURCEA(10));
     if (!hRes) {
         std::cerr << "[Erreur] Ressource starbreaker.exe introuvable dans le binaire.\n";
@@ -36,7 +82,6 @@ fs::path PathResolver::extractEmbeddedStarbreaker(const fs::path& binDir) {
     const void* pData = LockResource(hData);
     if (!pData) return {};
 
-    // Évite de réécrire l'outil s'il est déjà extrait avec la bonne taille
     if (fs::exists(outExe, ec) && fs::file_size(outExe, ec) == resSize) {
         return outExe;
     }
@@ -115,7 +160,6 @@ fs::path PathResolver::scanLocalDrives() {
 fs::path PathResolver::findStarCitizenP4k(const fs::path& configFile) {
     std::error_code ec;
 
-    // 1. Vérifie le cache config.cfg
     if (fs::exists(configFile, ec)) {
         std::ifstream in(configFile);
         std::string savedPath;
@@ -127,15 +171,12 @@ fs::path PathResolver::findStarCitizenP4k(const fs::path& configFile) {
         }
     }
 
-    // 2. Détection via les logs du RSI Launcher
     fs::path detected = findFromRsiLogs();
 
-    // 3. Sinon, scan des disques locaux
     if (detected.empty()) {
         detected = scanLocalDrives();
     }
 
-    // 4. Fallback manuel si installation atypique
     while (detected.empty()) {
         std::cout << "[Config] Star Citizen introuvable automatiquement.\n"
             << "Colle le chemin de ton dossier LIVE (ex: D:\\StarCitizen\\LIVE) : ";
@@ -169,6 +210,10 @@ AppPaths PathResolver::resolveAll() {
     paths.appRoot = getExecutableDir();
     paths.dataDir = paths.appRoot / "data";
     fs::create_directories(paths.dataDir, ec);
+
+    paths.weightsDir = findWeightsRoot(paths.appRoot) / "weights";
+    fs::create_directories(paths.weightsDir, ec);
+    extractDefaultWeights(paths.weightsDir);
 
     paths.starbreakerExe = extractEmbeddedStarbreaker(paths.dataDir / "bin");
     paths.scDataP4k = findStarCitizenP4k(paths.dataDir / "config.cfg");

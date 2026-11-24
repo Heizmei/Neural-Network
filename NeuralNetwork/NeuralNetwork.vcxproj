@@ -151,6 +151,7 @@
     <ClInclude Include="Include\MLP.h" />
     <ClInclude Include="Include\NeuralNetwork.h" />
     <ClInclude Include="Include\PathResolver.h" />
+    <ClInclude Include="Include\ressources.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="NeuralNetwork.rc" />

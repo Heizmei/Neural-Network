@@ -6,6 +6,7 @@
 struct AppPaths {
     std::filesystem::path appRoot;
     std::filesystem::path dataDir;
+    std::filesystem::path weightsDir;
     std::filesystem::path starbreakerExe;
     std::filesystem::path scDataP4k;
 };

@@ -1,2 +1,3 @@
 #pragma once
-#define IDR_STARBREAKER_EXE 101
+#define IDR_STARBREAKER_EXE    101
+#define IDR_SEARCH_MLP_WEIGHTS 102

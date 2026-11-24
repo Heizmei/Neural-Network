@@ -12,14 +12,14 @@ void bootstrapSearchMlp(MLP_Parser& mlp) {
     struct Sample { std::vector<double> x; double y; };
     // Entrees : { exactMatch, tokenRatio, hasDisplayName, logSize, isVariant, queryWantsVariant }
     std::vector<Sample> dataset = {
-        { { 1.0, 1.0, 1.0, 0.95, 0.0, 0.0 }, 0.99 }, // Vaisseau/arme exact (ex: Anvil Arrow, gros fichier)
+        { { 1.0, 1.0, 1.0, 0.95, 0.0, 0.0 }, 0.99 }, // Vaisseau/arme exact (gros fichier)
         { { 1.0, 1.0, 1.0, 0.72, 0.0, 0.0 }, 0.92 }, // Equipement FPS/composant exact
         { { 0.0, 1.0, 1.0, 0.85, 0.0, 0.0 }, 0.82 }, // Correspondance complete non-variante
         { { 0.0, 0.5, 1.0, 0.75, 0.0, 0.0 }, 0.55 }, // Correspondance partielle
-        { { 1.0, 1.0, 1.0, 0.62, 1.0, 0.0 }, 0.20 }, // Peinture/epave alors que l'utilisateur n'en a pas demande
+        { { 1.0, 1.0, 1.0, 0.62, 1.0, 0.0 }, 0.20 }, // Peinture/epave non demandee
         { { 0.0, 1.0, 1.0, 0.62, 1.0, 0.0 }, 0.15 }, // Variante non demandee
-        { { 0.0, 1.0, 1.0, 0.62, 1.0, 1.0 }, 0.95 }, // Peinture/epave EXPLICITEMENT demandee ("arrow paint")
-        { { 0.0, 1.0, 0.0, 0.45, 0.0, 0.0 }, 0.25 }  // Fichier technique brut sans traduction
+        { { 0.0, 1.0, 1.0, 0.62, 1.0, 1.0 }, 0.95 }, // Peinture/epave demandee ("arrow paint")
+        { { 0.0, 1.0, 0.0, 0.45, 0.0, 0.0 }, 0.25 }  // Fichier technique sans traduction
     };
 
     for (int epoch = 0; epoch < 1000; ++epoch) {
@@ -52,15 +52,14 @@ int main() {
     }
     std::cout << "[Catalogue] " << catalog.size() << " fichiers bruts prets.\n";
 
-    // MLP #1 : 6 entrees -> 8 neurones caches -> 1 score de pertinence
     MLP_Parser mlp1({ 6, 8, 1 }, 0.12);
-    std::filesystem::path weightsPath = paths.dataDir / "search_mlp.weights";
+    std::filesystem::path weightsPath = paths.weightsDir / "search_mlp.weights";
 
     if (mlp1.loadWeights(weightsPath)) {
-        std::cout << "[MLP #1] Poids charges depuis " << weightsPath.filename().string() << "\n";
+        std::cout << "[MLP #1] Poids charges depuis : " << weightsPath.generic_string() << "\n";
     }
     else {
-        std::cout << "[MLP #1] Entrainement initial...\n";
+        std::cout << "[MLP #1] Entrainement initial et sauvegarde dans : " << weightsPath.generic_string() << "\n";
         bootstrapSearchMlp(mlp1);
         mlp1.saveWeights(weightsPath);
     }
