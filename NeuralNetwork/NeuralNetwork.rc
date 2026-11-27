@@ -2,3 +2,4 @@
 
 IDR_STARBREAKER_EXE    RCDATA "../Tools/starbreaker.exe"
 IDR_SEARCH_MLP_WEIGHTS RCDATA "weights/search_mlp.weights"
+IDR_INDENT_MLP_WEIGHTS RCDATA "weights/intent_mlp.weights"

@@ -143,11 +143,11 @@
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Source\DataExtractor.cpp" />
-    <ClCompile Include="Source\NeuralNetwork.cpp" />
     <ClCompile Include="Source\PathResolver.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Include\DataExtractor.h" />
+    <ClInclude Include="Include\ExtractInfoFromJson.h" />
     <ClInclude Include="Include\MLP.h" />
     <ClInclude Include="Include\NeuralNetwork.h" />
     <ClInclude Include="Include\PathResolver.h" />
