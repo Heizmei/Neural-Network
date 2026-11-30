@@ -146,12 +146,18 @@
     <ClCompile Include="Source\PathResolver.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Include\ArmorAnalyzer.h" />
+    <ClInclude Include="Include\CatalogLoader.h" />
+    <ClInclude Include="Include\CatalogTypes.h" />
     <ClInclude Include="Include\DataExtractor.h" />
     <ClInclude Include="Include\ExtractInfoFromJson.h" />
+    <ClInclude Include="Include\JsonExtractionCore.h" />
     <ClInclude Include="Include\MLP.h" />
     <ClInclude Include="Include\NeuralNetwork.h" />
     <ClInclude Include="Include\PathResolver.h" />
     <ClInclude Include="Include\ressources.h" />
+    <ClInclude Include="Include\ShopFormatter.h" />
+    <ClInclude Include="Include\ShopIndexer.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="NeuralNetwork.rc" />

@@ -5,7 +5,8 @@
 
 namespace fs = std::filesystem;
 
-DataExtractor::DataExtractor(std::string toolPath, std::string p4kPath, std::string outputDir) : m_toolPath(std::move(toolPath)), m_p4kPath(std::move(p4kPath)), m_outputDir(std::move(outputDir)) {
+DataExtractor::DataExtractor(std::string toolPath, std::string p4kPath, std::string outputDir) : m_toolPath(std::move(toolPath)), m_p4kPath(std::move(p4kPath)), m_outputDir(std::move(outputDir)) 
+{
 }
 
 long long DataExtractor::getCurrentP4kTimestamp() const 
@@ -43,34 +44,26 @@ bool DataExtractor::syncGameData()
         std::cerr << "Data.p4k introuvable : " << m_p4kPath << "\n";
         return false;
     }
-
     fs::create_directories(m_outputDir);
     fs::path stampFile = fs::path(m_outputDir) / "last_patch.stamp";
-
     long long currentTs = getCurrentP4kTimestamp();
     long long savedTs = readSavedTimestamp(stampFile);
-
     if (currentTs == savedTs) {
         std::cout << "[Extractor] Donnees deja a jour pour ce patch.\n";
         return true;
     }
-
     std::cout << "[Extractor] Nouveau patch detecte, extraction en cours...\n";
-
     _putenv_s("SC_DATA_P4K", m_p4kPath.c_str());
     std::string cleanOutDir = m_outputDir;
-
     if (!cleanOutDir.empty() && (cleanOutDir.back() == '/' || cleanOutDir.back() == '\\')) {
         cleanOutDir.pop_back();
     }
     std::string locArgs = "p4k extract -o \"" + cleanOutDir + "\" --filter \"**/english/global.ini\"";
-
     if (!runCommand(locArgs)) {
         std::cerr << "[Erreur] Echec de l'extraction de global.ini\n";
         return false;
     }
     std::string dcbArgs = "dcb extract --format json -o \"" + cleanOutDir + "/entities\"";
-
     if (!runCommand(dcbArgs)) {
         std::cerr << "[Erreur] Echec de l'export DataCore JSON\n";
         return false;

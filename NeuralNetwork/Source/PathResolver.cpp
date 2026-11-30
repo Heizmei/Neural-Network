@@ -122,7 +122,6 @@ fs::path PathResolver::findFromRsiLogs()
         if (pos != std::string::npos) {
             size_t drivePos = line.rfind(":\\", pos);
             if (drivePos == std::string::npos) drivePos = line.rfind(":/", pos);
-
             if (drivePos != std::string::npos && drivePos >= 1) {
                 std::string candidate = line.substr(drivePos - 1, (pos - (drivePos - 1)) + 11);
                 fs::path p4k = fs::path(candidate) / "LIVE" / "Data.p4k";
