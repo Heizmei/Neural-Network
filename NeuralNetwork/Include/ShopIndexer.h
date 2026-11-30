@@ -19,9 +19,12 @@ public:
     static std::string cleanJsonKey(const std::string& rawKey)
     {
         size_t start = 0;
-        while (start < rawKey.size() && (rawKey[start] == '@' || rawKey[start] == '-' || rawKey[start] == '$'))
+        while (start < rawKey.size() && (rawKey[start] == '@' || rawKey[start] == '-' || rawKey[start] == '$' || rawKey[start] == '_'))
             ++start;
-        return TextUtils::toLowerStr(rawKey.substr(start));
+        size_t end = rawKey.size();
+        while (end > start && rawKey[end - 1] == '_')
+            --end;
+        return TextUtils::toLowerStr(rawKey.substr(start, end - start));
     }
 
     static std::vector<std::string> extractEntityRootUuids(const json& root)
@@ -38,41 +41,6 @@ public:
         if (root.is_discarded())
             return {};
         return extractEntityRootUuids(root);
-    }
-
-    static std::vector<std::string> extractXmlRootUuids(const std::string& rawXml)
-    {
-        std::vector<std::string> found;
-        std::unordered_set<std::string> seen;
-        size_t limit = std::min<size_t>(rawXml.size(), 1500);
-        std::string head = TextUtils::toLowerStr(rawXml.substr(0, limit));
-
-        for (const char* attr : { "__id=", "id=", "guid=", "recordid=", "uuid=" })
-        {
-            size_t pos = 0;
-            size_t attrLen = std::char_traits<char>::length(attr);
-            while ((pos = head.find(attr, pos)) != std::string::npos)
-            {
-                if (pos > 0 && std::isalnum(static_cast<unsigned char>(head[pos - 1])))
-                {
-                    pos += attrLen;
-                    continue;
-                }
-                size_t q1 = head.find_first_of("\"'", pos + attrLen);
-                if (q1 != std::string::npos && (q1 - (pos + attrLen)) <= 2)
-                {
-                    size_t q2 = head.find(head[q1], q1 + 1);
-                    if (q2 != std::string::npos && (q2 - q1 - 1) <= 40)
-                    {
-                        std::string cand = TextUtils::normalizeUuid(rawXml.substr(q1 + 1, q2 - q1 - 1));
-                        if (!cand.empty() && seen.insert(cand).second)
-                            found.push_back(std::move(cand));
-                    }
-                }
-                pos += attrLen;
-            }
-        }
-        return found;
     }
 
     static void indexAllShops(const std::filesystem::path& dataDir, const std::unordered_map<std::string, std::string>& locDict, CatalogData& catalog)
@@ -95,8 +63,6 @@ public:
         std::unordered_map<std::string, RetailProductInfo> retailMap;
         for (const auto& filePath : candidateFiles)
         {
-            if (filePath.extension() != ".json")
-                continue;
             std::ifstream f(filePath, std::ios::binary);
             if (!f.is_open())
                 continue;
@@ -115,27 +81,18 @@ public:
             std::ifstream f(filePath, std::ios::binary);
             if (!f.is_open())
                 continue;
+            json root = json::parse(f, nullptr, false);
+            if (root.is_discarded())
+                continue;
 
             ShopNodeRecord rec;
+            rec.selfUuids = extractEntityRootUuids(root);
             rec.internalStem = TextUtils::toLowerStr(filePath.stem().string());
+            std::unordered_set<std::string> selfUuidSet(rec.selfUuids.begin(), rec.selfUuids.end());
+
             std::string pathShop, pathLoc;
             extractShopMetadataFromPath(filePath, dataDir, pathShop, pathLoc);
-
-            if (filePath.extension() == ".json")
-            {
-                json root = json::parse(f, nullptr, false);
-                if (root.is_discarded())
-                    continue;
-                rec.selfUuids = extractEntityRootUuids(root);
-                std::unordered_set<std::string> selfUuidSet(rec.selfUuids.begin(), rec.selfUuids.end());
-                scanShopFileTree(root, "", "", selfUuidSet, locDict, retailMap, catalog, rec);
-            }
-            else
-            {
-                std::string rawXml((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-                rec.selfUuids = extractXmlRootUuids(rawXml);
-                scanShopXmlText(rawXml, catalog, retailMap, rec);
-            }
+            scanShopFileTree(root, "", "", selfUuidSet, locDict, retailMap, catalog, rec);
 
             if (rec.shopName.empty())
                 rec.shopName = pathShop;
@@ -183,15 +140,21 @@ private:
             for (auto it = node.begin(); it != node.end(); ++it)
             {
                 std::string lk = cleanJsonKey(it.key());
-                if (it.value().is_string() && (lk == "__id" || lk == "id" || lk == "guid" || lk == "recordid" || lk == "uuid"))
+                if (it.value().is_string() && (lk == "id" || lk == "guid" || lk == "recordid" || lk == "uuid"))
                 {
                     std::string cand = TextUtils::normalizeUuid(it.value().get<std::string>());
                     if (!cand.empty() && seen.insert(cand).second)
                         out.push_back(std::move(cand));
                 }
             }
-            if (foundOrDeepWrapper(node, depth, seen, out))
-                return;
+            if (out.empty() && depth == 0 && node.size() <= 4)
+            {
+                for (auto it = node.begin(); it != node.end(); ++it)
+                {
+                    if (it.value().is_object())
+                        collectOwnUuidsAtRoot(it.value(), depth + 1, seen, out);
+                }
+            }
         }
         else if (node.is_array() && node.size() == 1)
         {
@@ -199,30 +162,14 @@ private:
         }
     }
 
-    static bool foundOrDeepWrapper(const json& node, int depth, std::unordered_set<std::string>& seen, std::vector<std::string>& out)
-    {
-        if (!out.empty() || depth >= 1)
-            return !out.empty();
-        if (node.size() <= 3)
-        {
-            for (auto it = node.begin(); it != node.end(); ++it)
-            {
-                if (it.value().is_object())
-                    collectOwnUuidsAtRoot(it.value(), depth + 1, seen, out);
-            }
-        }
-        return !out.empty();
-    }
-
     static bool isShopCandidateFile(const std::filesystem::path& filePath)
     {
-        std::string ext = TextUtils::toLowerStr(filePath.extension().string());
-        if (ext != ".json" && ext != ".xml")
+        if (filePath.extension() != ".json")
             return false;
         std::string p = TextUtils::toLowerStr(filePath.generic_string());
         if (TextUtils::containsAny(p, { "/audio/", "/vfx/", "/sfx/", "/materials/", "/textures/", "/animations/", "/cinematic/", "landinggear", "dashboard", "scitemmanufacturer" }))
             return false;
-        return TextUtils::containsAny(p, { "shop", "inventori", "inventory", "store", "kiosk", "retail", "vendor", "terminal", "commodity", "trading", "dealership", "rental", "economy", "merchant", "franchise", "shipyard", "asop" });
+        return TextUtils::containsAny(p, { "shop", "inventori", "inventory", "store", "kiosk", "retail", "vendor", "vending", "terminal", "commodity", "trading", "dealership", "rental", "economy", "merchant", "franchise", "shipyard", "asop" });
     }
 
     static std::string humanizeToken(const std::string& raw)
@@ -284,7 +231,7 @@ private:
         outShopName = cleanStem.empty() ? "Boutique" : cleanStem;
     }
 
-    static std::string resolveLocValue(const std::string& valStr, const std::unordered_map<std::string, std::string>& locDict)
+    static std::string resolveLocValue(const std::string& valStr, const std::unordered_map<std::string, std::string>& locDict, bool requireAtPrefix)
     {
         if (valStr.empty() || !TextUtils::normalizeUuid(valStr).empty() || valStr.rfind("file://", 0) == 0)
             return "";
@@ -296,6 +243,8 @@ private:
             auto it = locDict.find(TextUtils::toLowerStr(valStr.substr(1)));
             return (it != locDict.end() && !it->second.empty()) ? TextUtils::trimStr(TextUtils::sanitizeText(it->second)) : "";
         }
+        if (requireAtPrefix || lowVal.rfind("slot_", 0) == 0 || lowVal == "default" || lowVal == "none" || lowVal == "unknown" || lowVal == "inventory")
+            return "";
         return TextUtils::trimStr(TextUtils::sanitizeText(valStr));
     }
 
@@ -308,14 +257,21 @@ private:
             if (pathIt == catalog.byUuid.end())
                 return "";
             std::string lowPath = TextUtils::toLowerStr(pathIt->second.generic_string());
-            if (filterNonItems && (lowPath.find("manufacturer") != std::string::npos || lowPath.find("/tags/") != std::string::npos))
+            if (filterNonItems && TextUtils::containsAny(lowPath, { "manufacturer", "/tags/", "/cameras/", "/audio/", "/vfx/", "/retailproduct", "/shoplocation", "/shopinventori" }))
                 return "";
-            std::string stem = TextUtils::toLowerStr(pathIt->second.stem().string());
-            auto kIt = catalog.itemKeyByInternalName.find(stem);
-            return (kIt != catalog.itemKeyByInternalName.end()) ? kIt->second : normUuid;
+            return normUuid;
         }
 
         std::string lowVal = TextUtils::toLowerStr(rawVal);
+        size_t dotPos = lowVal.find('.');
+        if (dotPos != std::string::npos && lowVal.find('/') == std::string::npos && lowVal.find('\\') == std::string::npos)
+        {
+            std::string afterDot = lowVal.substr(dotPos + 1);
+            auto it = catalog.itemKeyByInternalName.find(afterDot);
+            if (it != catalog.itemKeyByInternalName.end())
+                return it->second;
+        }
+
         if (lowVal.find('/') != std::string::npos || lowVal.find('\\') != std::string::npos)
         {
             std::string cleaned = (lowVal.rfind("file://", 0) == 0) ? lowVal.substr(7) : lowVal;
@@ -360,9 +316,9 @@ private:
                     if (u.empty() || selfIds.find(u) == selfIds.end())
                     {
                         std::string k = resolveEntityKey(val, catalog, true);
-                        if (!k.empty())
+                        if (!k.empty() && selfIds.find(k) == selfIds.end())
                         {
-                            bool isDirect = TextUtils::containsAny(lk, { "item", "entity", "product", "ship", "vehicle", "target", "ref" }) ||
+                            bool isDirect = TextUtils::containsAny(lk, { "item", "entity", "product", "ship", "vehicle", "target", "ref", "record" }) ||
                                 TextUtils::containsAny(lp, { "item", "entity", "product", "ship", "vehicle" });
                             (isDirect ? primaryKeys : fallbackKeys).insert(k);
                         }
@@ -394,10 +350,10 @@ private:
             for (auto it = node.begin(); it != node.end(); ++it)
             {
                 std::string lk = cleanJsonKey(it.key());
-                if (it.value().is_string() && (lk == "__id" || lk == "id" || lk == "guid" || lk == "recordid" || lk == "uuid"))
+                if (it.value().is_string() && (lk == "id" || lk == "guid" || lk == "recordid" || lk == "uuid"))
                 {
                     std::string cand = TextUtils::normalizeUuid(it.value().get<std::string>());
-                    if (!cand.empty() && catalog.byUuid.find(cand) == catalog.byUuid.end())
+                    if (!cand.empty())
                         objIds.insert(cand);
                 }
             }
@@ -455,43 +411,6 @@ private:
         }
     }
 
-    static void scanShopXmlText(const std::string& rawXml, const CatalogData& catalog, const std::unordered_map<std::string, RetailProductInfo>& retailMap, ShopNodeRecord& outRecord)
-    {
-        std::unordered_set<std::string> selfSet(outRecord.selfUuids.begin(), outRecord.selfUuids.end());
-        size_t pos = 0;
-        while ((pos = rawXml.find('"', pos)) != std::string::npos)
-        {
-            size_t endQ = rawXml.find('"', pos + 1);
-            if (endQ == std::string::npos)
-                break;
-            std::string token = rawXml.substr(pos + 1, endQ - pos - 1);
-            pos = endQ + 1;
-            if (token.size() < 4 || token.size() > 160)
-                continue;
-
-            std::string u = TextUtils::normalizeUuid(token);
-            if (!u.empty() && selfSet.find(u) == selfSet.end())
-            {
-                outRecord.linkedUuids.push_back(u);
-                auto rIt = retailMap.find(u);
-                if (rIt != retailMap.end())
-                    outRecord.directProducts.push_back(rIt->second);
-                else
-                {
-                    std::string eKey = resolveEntityKey(token, catalog, false);
-                    if (!eKey.empty())
-                        outRecord.directProducts.push_back({ eKey, 0.0, 0.0 });
-                }
-            }
-            else
-            {
-                std::string eKey = resolveEntityKey(token, catalog, false);
-                if (!eKey.empty())
-                    outRecord.directProducts.push_back({ eKey, 0.0, 0.0 });
-            }
-        }
-    }
-
     static void scanShopFileTree(const json& node, const std::string& key, const std::string& parentKey, const std::unordered_set<std::string>& selfUuidSet, const std::unordered_map<std::string, std::string>& locDict, const std::unordered_map<std::string, RetailProductInfo>& retailMap, const CatalogData& catalog, ShopNodeRecord& outRecord)
     {
         if (node.is_object())
@@ -515,9 +434,9 @@ private:
                     std::string rawVal = it.value().get<std::string>();
                     std::string lowVal = TextUtils::toLowerStr(rawVal);
 
-                    if (outRecord.shopName.empty() && (lk == "shopname" || lk == "storename" || lk == "displayname" || lk == "vendorname" || lk == "name"))
+                    if (!outRecord.hasExplicitShopName && (lk == "shopname" || lk == "storename" || lk == "displayname" || lk == "vendorname" || lk == "name"))
                     {
-                        std::string resolved = resolveLocValue(rawVal, locDict);
+                        std::string resolved = resolveLocValue(rawVal, locDict, lk == "name");
                         if (!resolved.empty())
                         {
                             outRecord.shopName = resolved;
@@ -526,7 +445,7 @@ private:
                     }
                     else if (outRecord.location.empty() && (lk == "locationname" || lk == "stationname" || lk == "outpostname" || lk == "planetname"))
                     {
-                        std::string resolved = resolveLocValue(rawVal, locDict);
+                        std::string resolved = resolveLocValue(rawVal, locDict, false);
                         if (!resolved.empty())
                             outRecord.location = resolved;
                     }

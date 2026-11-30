@@ -74,7 +74,7 @@ public:
     static CatalogData loadRawCatalog(const std::filesystem::path& dataDir, bool forceRebuild = false)
     {
         namespace fs = std::filesystem;
-        fs::path cacheFile = dataDir / "raw_catalog_v14.json";
+        fs::path cacheFile = dataDir / "raw_catalog_v16.json";
         CatalogData catalog;
         std::error_code ec;
 
@@ -85,7 +85,7 @@ public:
         }
 
         std::cout << "[Indexation] Construction du catalogue...\n";
-        auto locDict = loadLocalization(dataDir / "data");
+        auto locDict = loadLocalization(dataDir / "Data");
 
         fs::path entitiesDir = dataDir / "entities";
         if (!fs::exists(entitiesDir, ec))
@@ -95,9 +95,6 @@ public:
         catalog.byUuid.reserve(150000);
         catalog.byInternalName.reserve(65000);
         catalog.itemKeyByInternalName.reserve(65000);
-
-        std::unordered_map<std::string, size_t> entryIdxByStem;
-        entryIdxByStem.reserve(65000);
 
         for (const auto& entry : fs::recursive_directory_iterator(entitiesDir, ec))
         {
@@ -116,86 +113,35 @@ public:
             std::string displayName = extractDisplayNameFast(rawContent, locDict, internalName);
 
             std::vector<std::string> rootUuids;
+            double buyP = 0.0, rentP = 0.0;
             json parsed = json::parse(rawContent, nullptr, false);
             if (!parsed.is_discarded())
+            {
                 rootUuids = ShopIndexer::extractEntityRootUuids(parsed);
+                extractEntityDefaultPrices(parsed, "", buyP, rentP);
+            }
 
             std::string primaryUuid = rootUuids.empty() ? "" : rootUuids[0];
             for (const auto& u : rootUuids)
                 catalog.byUuid[u] = entry.path();
 
+            std::string itemKey = primaryUuid.empty() ? ("name:" + lowInternal) : primaryUuid;
             catalog.byInternalName[lowInternal] = entry.path();
-            catalog.itemKeyByInternalName[lowInternal] = primaryUuid.empty() ? ("name:" + lowInternal) : primaryUuid;
-            entryIdxByStem[lowInternal] = catalog.entries.size();
+            catalog.itemKeyByInternalName[lowInternal] = itemKey;
+            if (buyP > 0.0)
+                catalog.defaultBuyPrice[itemKey] = buyP;
+            if (rentP > 0.0)
+                catalog.defaultRentPrice[itemKey] = rentP;
+
             catalog.entries.push_back({ displayName, internalName, primaryUuid, entry.path(), bytes, 0.0 });
         }
 
-        scanRootIndexFiles(dataDir, entryIdxByStem, catalog);
-        mergeDataForgeRecords(dataDir / "data", locDict, entryIdxByStem, catalog);
         ShopIndexer::indexAllShops(dataDir, locDict, catalog);
         saveToCache(cacheFile, catalog);
         return catalog;
     }
 
 private:
-    static void linkUuidToStem(const std::string& uuid, const std::string& lowStem, const std::unordered_map<std::string, size_t>& entryIdxByStem, CatalogData& catalog)
-    {
-        if (uuid.empty() || lowStem.empty())
-            return;
-        auto idxIt = entryIdxByStem.find(lowStem);
-        if (idxIt == entryIdxByStem.end())
-            return;
-        EntityEntry& target = catalog.entries[idxIt->second];
-        if (target.uuid.empty())
-        {
-            target.uuid = uuid;
-            catalog.itemKeyByInternalName[lowStem] = uuid;
-        }
-        catalog.byUuid[uuid] = target.filePath;
-    }
-
-    static void scanRootIndexFiles(const std::filesystem::path& dataDir, const std::unordered_map<std::string, size_t>& entryIdxByStem, CatalogData& catalog)
-    {
-        namespace fs = std::filesystem;
-        std::error_code ec;
-        if (!fs::exists(dataDir, ec))
-            return;
-
-        for (const auto& entry : fs::directory_iterator(dataDir, ec))
-        {
-            if (!entry.is_regular_file() || entry.path().extension() != ".json")
-                continue;
-            if (entry.path().filename().string().rfind("raw_catalog", 0) == 0)
-                continue;
-
-            std::ifstream f(entry.path(), std::ios::binary);
-            if (!f.is_open())
-                continue;
-            json root = json::parse(f, nullptr, false);
-            if (!root.is_object())
-                continue;
-
-            for (auto it = root.begin(); it != root.end(); ++it)
-            {
-                std::string uKey = TextUtils::normalizeUuid(it.key());
-                if (!uKey.empty() && it.value().is_string())
-                {
-                    std::string stem = TextUtils::toLowerStr(fs::path(it.value().get<std::string>()).stem().string());
-                    linkUuidToStem(uKey, stem, entryIdxByStem, catalog);
-                }
-                else if (it.value().is_string())
-                {
-                    std::string uVal = TextUtils::normalizeUuid(it.value().get<std::string>());
-                    if (!uVal.empty())
-                    {
-                        std::string stem = TextUtils::toLowerStr(fs::path(it.key()).stem().string());
-                        linkUuidToStem(uVal, stem, entryIdxByStem, catalog);
-                    }
-                }
-            }
-        }
-    }
-
     static void extractEntityDefaultPrices(const json& node, const std::string& parentKey, double& buyP, double& rentP)
     {
         if (node.is_object())
@@ -220,64 +166,6 @@ private:
         {
             for (const auto& el : node)
                 extractEntityDefaultPrices(el, parentKey, buyP, rentP);
-        }
-    }
-
-    static void mergeDataForgeRecords(const std::filesystem::path& subDataDir, const std::unordered_map<std::string, std::string>& locDict, std::unordered_map<std::string, size_t>& entryIdxByStem, CatalogData& catalog)
-    {
-        namespace fs = std::filesystem;
-        std::error_code ec;
-        if (!fs::exists(subDataDir, ec))
-            return;
-
-        for (const auto& entry : fs::recursive_directory_iterator(subDataDir, ec))
-        {
-            if (!entry.is_regular_file())
-                continue;
-            std::string ext = TextUtils::toLowerStr(entry.path().extension().string());
-            if (ext != ".json" && ext != ".xml")
-                continue;
-
-            std::string pLow = TextUtils::toLowerStr(entry.path().generic_string());
-            if (TextUtils::containsAny(pLow, { "/audio/", "/vfx/", "/sfx/", "/materials/", "/textures/", "/animations/", "/cinematic/" }))
-                continue;
-
-            std::ifstream f(entry.path(), std::ios::binary);
-            if (!f.is_open())
-                continue;
-            std::string rawContent((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-
-            std::vector<std::string> uuids;
-            double buyP = 0.0, rentP = 0.0;
-            if (ext == ".json")
-            {
-                json parsed = json::parse(rawContent, nullptr, false);
-                if (parsed.is_discarded())
-                    continue;
-                uuids = ShopIndexer::extractEntityRootUuids(parsed);
-                extractEntityDefaultPrices(parsed, "", buyP, rentP);
-            }
-            else
-            {
-                uuids = ShopIndexer::extractXmlRootUuids(rawContent);
-            }
-
-            if (uuids.empty())
-                continue;
-
-            std::string lowStem = TextUtils::toLowerStr(entry.path().stem().string());
-            for (const auto& u : uuids)
-                linkUuidToStem(u, lowStem, entryIdxByStem, catalog);
-
-            auto idxIt = entryIdxByStem.find(lowStem);
-            if (idxIt != entryIdxByStem.end())
-            {
-                std::string itemKey = catalog.itemKeyByInternalName[lowStem];
-                if (buyP > 0.0 && catalog.defaultBuyPrice[itemKey] == 0.0)
-                    catalog.defaultBuyPrice[itemKey] = buyP;
-                if (rentP > 0.0 && catalog.defaultRentPrice[itemKey] == 0.0)
-                    catalog.defaultRentPrice[itemKey] = rentP;
-            }
         }
     }
 
