@@ -13,6 +13,8 @@
 #include <filesystem>
 #include <cmath>
 #include "NeuralNetwork.h"
+#include "ShipComponentAnalyzer.h"
+#include "WeaponAnalyzer.h"
 
 struct IntentFlags
 {
@@ -37,6 +39,7 @@ struct PartHp
 struct ExtractionContext
 {
     std::vector<PartHp> hullParts;
+    std::vector<ShipComponentSlot> componentSlots;
     std::unordered_set<std::string> seenParts;
     std::string missingVehicleDef;
     double totalHullHp = 0.0;
@@ -90,6 +93,8 @@ struct ArmorPartData
     std::string slotLabel;
     std::string fileName;
     std::map<std::string, double> damageMultipliers;
+    double gForceResistance = 0.0;
+    bool hasGForceResistance = false;
     double tempMin = 0.0;
     double tempMax = 0.0;
     bool hasTemp = false;
@@ -100,7 +105,12 @@ struct ArmorPartData
 struct ComparableProfile
 {
     std::string displayName;
+    std::string specializedReport;
+    ItemCategory category = ItemCategory::Unknown;
     bool isArmor = false;
+    bool isSpecialized = false;
+    WeaponAnalyzer::Profile weapon;
+    bool isWeapon = false;
     std::vector<ArmorPartData> armorParts;
     ExtractionContext ctx;
 };
@@ -296,7 +306,7 @@ private:
 
         for (int up = 0; up < 10 && !dir.empty() && foundDef.empty(); ++up)
         {
-            for (const auto& rootCand : { dir, dir / "data", dir / "entities" })
+            for (const auto& rootCand : { dir, dir / "Data", dir / "data", dir / "entities" })
             {
                 std::filesystem::path direct = rootCand / rel;
                 if (std::filesystem::is_regular_file(direct))

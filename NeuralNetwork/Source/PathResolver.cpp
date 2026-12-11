@@ -1,6 +1,7 @@
 #include "PathResolver.h"
 #include "ressources.h"
 #include <windows.h>
+#include <commdlg.h>
 #include <iostream>
 #include <fstream>
 #include <vector>
@@ -24,18 +25,22 @@ static fs::path findWeightsRoot(const fs::path& exeDir)
     fs::path dir = exeDir;
 
     for (int depth = 0; depth < 5 && !dir.empty(); ++depth) {
+        if (fs::exists(dir / "weights" / "search_mlp.weights", ec))
+            return dir / "weights";
+        if (fs::exists(dir / "NeuralNetwork" / "weights" / "search_mlp.weights", ec))
+            return dir / "NeuralNetwork" / "weights";
         if (fs::exists(dir / "main.cpp", ec) || fs::exists(dir / ".git", ec)) {
-            return dir;
+            return dir / "weights";
         }
         for (const auto& entry : fs::directory_iterator(dir, ec)) {
             if (entry.is_regular_file() && entry.path().extension() == ".vcxproj") {
-                return dir;
+                return dir / "weights";
             }
         }
         if (dir == dir.parent_path()) break;
         dir = dir.parent_path();
     }
-    return exeDir;
+    return exeDir / "weights";
 }
 
 static void extractDefaultWeights(const fs::path& weightsDir)
@@ -183,25 +188,20 @@ fs::path PathResolver::findStarCitizenP4k(const fs::path& configFile)
     }
 
     while (detected.empty()) {
-        std::cout << "[Config] Star Citizen introuvable automatiquement.\n"
-            << "Colle le chemin de ton dossier LIVE (ex: D:\\StarCitizen\\LIVE) : ";
-        std::string userInput;
-        std::getline(std::cin, userInput);
-
-        if (!userInput.empty() && userInput.front() == '"') userInput.erase(0, 1);
-        if (!userInput.empty() && userInput.back() == '"') userInput.pop_back();
-        fs::path p(userInput);
-
-        if (p.filename() != "Data.p4k") {
-            p /= "Data.p4k";
-        }
-
-        if (fs::exists(p, ec)) {
+        wchar_t selectedPath[MAX_PATH] = L"";
+        OPENFILENAMEW dialog{};
+        dialog.lStructSize = sizeof(dialog);
+        dialog.lpstrFile = selectedPath;
+        dialog.nMaxFile = MAX_PATH;
+        dialog.lpstrFilter = L"Star Citizen Data (Data.p4k)\0Data.p4k\0Tous les fichiers\0*.*\0";
+        dialog.nFilterIndex = 1;
+        dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+        dialog.lpstrTitle = L"Selectionner le fichier Data.p4k de Star Citizen";
+        if (!GetOpenFileNameW(&dialog))
+            return {};
+        fs::path p(selectedPath);
+        if (fs::exists(p, ec))
             detected = p;
-        }
-        else {
-            std::cerr << "[Erreur] Fichier Data.p4k introuvable a cet emplacement.\n";
-        }
     }
     std::ofstream out(configFile);
     out << detected.string() << "\n";

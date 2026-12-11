@@ -72,14 +72,17 @@
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)ThirdParty\imgui-1.93.1;$(ProjectDir)ThirdParty\imgui-1.93.1\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;_DEBUG;WINDOWS;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;comdlg32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <Manifest>
@@ -88,16 +91,19 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)ThirdParty\imgui-1.93.1;$(ProjectDir)ThirdParty\imgui-1.93.1\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <WarningLevel>Level3</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;WINDOWS;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;comdlg32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <Manifest>
@@ -106,15 +112,18 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)ThirdParty\imgui-1.93.1;$(ProjectDir)ThirdParty\imgui-1.93.1\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_DEBUG;WINDOWS;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>$(SolutionDir)/Include;$(SolutionDir)/Include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Include;$(ProjectDir)ThirdParty\imgui-1.93.1;$(ProjectDir)ThirdParty\imgui-1.93.1\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;comdlg32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <Manifest>
@@ -123,17 +132,20 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)ThirdParty\imgui-1.93.1;$(ProjectDir)ThirdParty\imgui-1.93.1\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <WarningLevel>Level3</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;WINDOWS;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>;$(SolutionDir)/Include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Include;$(ProjectDir)ThirdParty\imgui-1.93.1;$(ProjectDir)ThirdParty\imgui-1.93.1\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;comdlg32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <Manifest>
@@ -142,22 +154,41 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="Source\AppController.cpp" />
+    <ClCompile Include="Source\GuiApp.cpp" />
+    <ClCompile Include="ThirdParty\imgui-1.93.1\imgui.cpp" />
+    <ClCompile Include="ThirdParty\imgui-1.93.1\imgui_draw.cpp" />
+    <ClCompile Include="ThirdParty\imgui-1.93.1\imgui_tables.cpp" />
+    <ClCompile Include="ThirdParty\imgui-1.93.1\imgui_widgets.cpp" />
+    <ClCompile Include="ThirdParty\imgui-1.93.1\backends\imgui_impl_win32.cpp" />
+    <ClCompile Include="ThirdParty\imgui-1.93.1\backends\imgui_impl_dx11.cpp" />
     <ClCompile Include="Source\DataExtractor.cpp" />
     <ClCompile Include="Source\PathResolver.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Include\AppController.h" />
+    <ClInclude Include="Include\AppState.h" />
     <ClInclude Include="Include\ArmorAnalyzer.h" />
+    <ClInclude Include="Include\ComponentStatsAnalyzer.h" />
+    <ClInclude Include="Include\ExplosiveAnalyzer.h" />
+    <ClInclude Include="Include\MeleeAnalyzer.h" />
+    <ClInclude Include="Include\MedicalAnalyzer.h" />
+    <ClInclude Include="Include\MiningAnalyzer.h" />
+    <ClInclude Include="Include\ItemCategory.h" />
+    <ClInclude Include="Include\SpecialItemAnalyzer.h" />
+    <ClInclude Include="Include\TractorBeamAnalyzer.h" />
+    <ClInclude Include="Include\WeaponAnalyzer.h" />
     <ClInclude Include="Include\CatalogLoader.h" />
     <ClInclude Include="Include\CatalogTypes.h" />
     <ClInclude Include="Include\DataExtractor.h" />
     <ClInclude Include="Include\ExtractInfoFromJson.h" />
+    <ClInclude Include="Include\GuiApp.h" />
     <ClInclude Include="Include\JsonExtractionCore.h" />
     <ClInclude Include="Include\MLP.h" />
     <ClInclude Include="Include\NeuralNetwork.h" />
     <ClInclude Include="Include\PathResolver.h" />
+    <ClInclude Include="Include\ShipComponentAnalyzer.h" />
     <ClInclude Include="Include\ressources.h" />
-    <ClInclude Include="Include\ShopFormatter.h" />
-    <ClInclude Include="Include\ShopIndexer.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="NeuralNetwork.rc" />

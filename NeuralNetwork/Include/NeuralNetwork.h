@@ -23,22 +23,6 @@ public:
         return CatalogLoader::loadRawCatalog(dataDir, forceRebuild);
     }
 
-    static bool hasShopIntent(const std::string& query)
-    {
-        static const std::unordered_set<std::string> shopWords = {
-            "acheter", "achat", "achete", "ou", "oou", "where", "buy", "purchase",
-            "shop", "shops", "magasin", "magasins", "boutique", "boutiques",
-            "prix", "price", "prices", "cout", "cost", "auec", "uec",
-            "vend", "vendu", "vendeur", "louer", "location", "rent", "rental"
-        };
-        for (const auto& tok : TextUtils::tokenizeSentence(query))
-        {
-            if (shopWords.find(tok) != shopWords.end())
-                return true;
-        }
-        return false;
-    }
-
     static ComparisonQuery parseComparisonQuery(const std::string& rawQuery)
     {
         ComparisonQuery res;

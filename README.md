@@ -20,7 +20,8 @@ At the root of this repository, you will find the **`Build/`** folder containing
 
 ### 1. Automated Extraction & Catalog Indexing
 * Synchronizes and extracts raw entity data from Star Citizen's `Data.p4k` archive using Starbreaker.
-* Resolves localization keys (`global.ini`) and builds a fast lookup catalog (`raw_catalog_v3.json`) indexing **63,000+ JSON entity files**, internal names, and UUID cross-references.
+* Resolves localization keys (`global.ini`) and builds a fast lookup catalog indexing **63,000+ JSON entity files**, internal names, and UUID cross-references.
+* Extracts readable vehicle-definition XML with Starbreaker as well as DataCore JSON, so vehicle reports can show typed hardpoints, min/max component sizes, accepted component types, port restrictions, translated slot labels, and nested stock loadouts.
 
 ### 2. Dual-MLP Neural Architecture
 * **MLP #1 — Entity Search (`6 -> 8 -> 1`):** Scores and ranks candidate files by matching query tokens, exact words, file sizes, and filtering out noisy variants (paints, wrecks, AI templates, cinematic assets) unless explicitly requested.
@@ -28,47 +29,25 @@ At the root of this repository, you will find the **`Build/`** folder containing
 
 ### 3. Deep Stat Extraction
 Depending on the queried item and detected intent, the engine automatically follows linked files (ammo params, magazines, vehicle XML/JSON definitions, armor pieces) and computes:
-* **Weapons & Ballistics:** Theoretical DPS, damage per shot / per pellet (with damage-type breakdown), fire rate (RPM), magazine capacity, projectile velocity ($m/s$), maximum range ($m$), bullet drop under gravity, aerodynamic drag, and spread.
-* **Ships & Ground Vehicles:** Total hull HP and per-part HP breakdown (parsed directly from vehicle definition XML/JSON files), shield pool and regeneration rate ($HP/s$), SCM / Max Boost / Quantum speeds ($m/s$), mass ($kg$), and cargo capacity ($SCU$).
+* **Weapons & Ballistics:** Per-mode damage, pellets and burst shots, theoretical DPS, damage types, fire rate (RPM), magazine capacity, projectile velocity and lifetime, explosion radius and damage, penetration, beam DPS, energy draw, range falloff and spread. Missing fields are shown as unavailable instead of being treated as zero.
+* **Ships & Ground Vehicles:** Typed component ports and stock-fit names, accepted size ranges and item types, total hull HP and per-part HP breakdown, shield pool and regeneration rate ($HP/s$), SCM / Max Boost / Quantum speeds ($m/s$), mass ($kg$), and cargo capacity ($SCU$).
 * **Armor Sets:** Automatically detects individual pieces (`Helmet`, `Core`, `Arms`, `Legs`) and aggregates the full 4-piece set averages for damage resistance multipliers/percentages, temperature tolerances ($^\circ C$), and storage capacity ($mSCU$ / $\mu SCU$).
 * **Specialized Tools:**
-  * *Tractor Beams / MaxLift:* Maximum liftable mass ($kg$ / tonnes), pulling force ($N$) and 1G lift equivalent, min/max range ($m$), reel speed, and break angle.
+  * *Tractor Beams / MaxLift:* Per-mode minimum and maximum force ($N$), range, full-strength distance, target-volume limit, maximum angle, tether-break time, and vehicle cargo-mode force/range when the record defines them. A liftable mass is not inferred from force or volume when the game data provides no direct mass value.
   * *Mining Lasers & Gadgets:* Min/max laser power, optimal and max range, extraction rate, instability, charge window, and resistance modifiers.
+  * *Medical Items & Healing Beams:* MedPen and other consumable effects are resolved from the game's consumable subtype database; medical beam modes show their actual range, resource consumption, and supported treatment types. The analyzer does not treat an item's durability as player health or invent a healing amount when the game data does not provide one.
+* *Other support tools:* Salvage/repair beams, fire extinguishers, melee weapons, grenades and explosives expose their own useful fields instead of generic weapon or health statistics. Shield, cooler, power, quantum drive, radar, EMP and interdiction components use type-specific sections when the extracted record contains those fields. Weapon attachments show only non-neutral combat modifiers.
 
 ### 4. Head-to-Head Comparisons (`VS`)
-Compare any **two ships, weapons, armor sets, or ship components** in a single query. The tool aligns both profiles side by side and calculates exact numerical differences (`+` / `-`), percentage gains, and identifies the better value for each metric.
+Compare any **two ships, weapons, armor sets, tools or ship components** in a single query. Weapons and numeric stats render in a side-by-side table with each value and its difference; component-port lists are aligned by category and displayed slot label, including size ranges, stock fit, accepted types and restrictions. Stats with incompatible units are shown side by side without a misleading numeric delta.
 
 ---
 
-## Terminal Usage & Interactive Commands
+## Interface graphique
 
-Once launched, type your request directly into the terminal prompt:
+L’application s’ouvre dans une fenêtre Dear ImGui au format conversation : les requêtes et réponses restent visibles pendant la session, avec une zone de saisie en bas. Le thème reprend les tons cyan et ambre des écrans de cockpit. Saisis un objet ou une comparaison telle que `Arrow vs Gladius`. En mode comparaison, choisis un résultat pour chaque cible. Les boutons de feedback enregistrent ta correction et mettent à jour les poids des MLP.
 
-### Example Queries
-* **Single Entity Lookup:**
-  * `stats of Anvil Arrow` / `donne moi les stats du arrow`
-  * `pv du gladius` / `gladius hull health`
-  * `CF-337 Panther` / `dps du attrition 4`
-  * `ADP armor` / `novikov`
-  * `MaxLift` / `Helix mining laser`
-* **Side-by-Side Comparisons:**
-  * `Anvil Arrow vs Aegis Gladius`
-  * `compare CF-337 and Attrition-4`
-  * `comparer P4-AR et FS-9`
-  * `difference dps Scorpius vs Hurricane`
-  * `ADP vs Pembroke`
-
-### Live Reinforcement Feedback (Online Training)
-After every search or comparison, you can train both neural networks directly from the terminal:
-
-| Command | Action |
-| :--- | :--- |
-| `oui` / `yes` / `+` | Validates the top result(s) and detected intent, reinforcing and saving both `.weights` files. |
-| `non` / `no` / `-` | Penalizes the current prediction and updates the weights. |
-| `0` .. `14` | *(Single search)* Selects the correct file index from the Top 15 candidates, re-displays its stats, and trains MLP #1. |
-| `a0` .. `a4` | *(Comparison mode)* Replaces the **1st item** with candidate `0..4` from list #1, updates the comparison, and trains MLP #1. |
-| `b0` .. `b4` | *(Comparison mode)* Replaces the **2nd item** with candidate `0..4` from list #2, updates the comparison, and trains MLP #1. |
-| `exit` | Exits the application. |
+Si Star Citizen n’est pas détecté automatiquement, une boîte de dialogue permet de sélectionner `Data.p4k`. L’extraction et l’indexation se font au démarrage et leur état apparaît dans la fenêtre.
 
 ---
 
@@ -76,9 +55,6 @@ After every search or comparison, you can train both neural networks directly fr
 
 If you wish to recompile the executable yourself on Windows using **Visual Studio (MSVC)**:
 
-1. Open the solution in **Visual Studio** and switch the configuration to **`Release` (`x64`)** (recommended for fast JSON indexing).
-2. Set the C++ Language Standard to **ISO C++17 (`/std:c++17`)** or higher (*Project Properties -> General -> C++ Language Standard*).
-3. Build the solution (`Ctrl + Shift + B`), or compile from the **x64 Native Tools Command Prompt**:
-   ```bat
-   cl /std:c++17 /O2 /EHsc /utf-8 *.cpp /Fe:Build\StarCitizenStats.exe
-   ```
+1. Open `NeuralNetwork.slnx` in Visual Studio and choose **Release / x64**.
+2. Dear ImGui 1.93.1 is included under `NeuralNetwork/ThirdParty`; the project builds its Win32 and Direct3D 11 backends directly.
+3. Build with **Ctrl + Shift + B**. The project requires the Windows SDK and the MSVC C++ desktop workload.

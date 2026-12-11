@@ -31,7 +31,7 @@ public:
         std::vector<ArmorPartData> parts;
         if (!isArmorSlot)
         {
-            parts.push_back(parseSingleArmorPiece(jsonPath, "Piece"));
+            parts.push_back(parseSingleArmorPiece(jsonPath, "Piece", catalog));
             return parts;
         }
 
@@ -61,7 +61,7 @@ public:
                 }
             }
             if (!targetPath.empty())
-                parts.push_back(parseSingleArmorPiece(targetPath, s.label));
+                parts.push_back(parseSingleArmorPiece(targetPath, s.label, catalog));
         }
         return parts;
     }
@@ -75,11 +75,18 @@ public:
         std::map<std::string, double> sumMult;
         std::map<std::string, int> countMult;
         double totalMicroScu = 0.0, minTemp = 9999.0, maxTemp = -9999.0;
+        double totalGForceResistance = 0.0;
+        int gForceResistanceCount = 0;
         bool anyTemp = false;
 
         for (const auto& p : parts)
         {
             totalMicroScu += p.microScu;
+            if (p.hasGForceResistance)
+            {
+                totalGForceResistance += p.gForceResistance;
+                ++gForceResistanceCount;
+            }
             if (p.hasTemp)
             {
                 minTemp = std::min(minTemp, p.tempMin);
@@ -97,8 +104,10 @@ public:
         if (parts.size() > 1)
         {
             out += "  [Set Armure] Pieces : " + std::to_string(parts.size()) + "/4\n";
+            if (gForceResistanceCount > 0)
+                out += "  [Set Armure] Resistance aux forces G (bonus cumule) : " + formatSignedPercent(totalGForceResistance) + "\n";
             for (const auto& kv : sumMult)
-                out += "  [Set Armure] Resistance " + kv.first + " : -" + JsonExtractionCore::formatNumber((1.0 - (kv.second / countMult[kv.first])) * 100.0) + "%\n";
+                out += "  [Set Armure] Reduction " + kv.first + " : " + JsonExtractionCore::formatNumber((1.0 - (kv.second / countMult[kv.first])) * 100.0) + "% des degats recus\n";
             if (anyTemp)
                 out += "  [Set Armure] Temperature : " + JsonExtractionCore::formatNumber(minTemp) + " C a +" + JsonExtractionCore::formatNumber(maxTemp) + " C\n";
             if (totalMicroScu > 0.0)
@@ -108,10 +117,12 @@ public:
         for (const auto& p : parts)
         {
             out += "  [" + p.slotLabel + "]\n";
+            if (p.hasGForceResistance)
+                out += "    Resistance aux forces G : " + formatSignedPercent(p.gForceResistance) + "\n";
             if (p.health > 0.0)
                 out += "    PV : " + JsonExtractionCore::formatNumber(p.health) + "\n";
             for (const auto& kv : p.damageMultipliers)
-                out += "    " + kv.first + " : -" + JsonExtractionCore::formatNumber((1.0 - kv.second) * 100.0) + "%\n";
+                out += "    Reduction " + kv.first + " : " + JsonExtractionCore::formatNumber((1.0 - kv.second) * 100.0) + "% des degats recus\n";
             if (p.hasTemp)
                 out += "    Temp : " + JsonExtractionCore::formatNumber(p.tempMin) + " C / +" + JsonExtractionCore::formatNumber(p.tempMax) + " C\n";
             if (p.microScu > 0.0)
@@ -183,6 +194,12 @@ private:
         std::string lowKey = TextUtils::toLowerStr(key);
         std::string lowParent = TextUtils::toLowerStr(parentKey);
 
+        if (lowKey == "gforceresistance")
+        {
+            data.gForceResistance = val;
+            data.hasGForceResistance = true;
+        }
+
         if (lowKey == "multiplier" && lowParent.find("resistance") != std::string::npos)
         {
             std::string typeName = parentKey;
@@ -198,7 +215,57 @@ private:
         else if ((lowKey == "health" || lowKey == "damagemax") && val > 1.0 && data.health == 0.0) data.health = val;
     }
 
-    static ArmorPartData parseSingleArmorPiece(const std::filesystem::path& piecePath, const std::string& slotLabel)
+    static std::string formatSignedPercent(double fraction)
+    {
+        double percent = fraction * 100.0;
+        return std::string(percent > 0.0 ? "+" : "") + JsonExtractionCore::formatNumber(percent) + "%";
+    }
+
+    static std::filesystem::path resolveRecordPath(const std::string& reference, const CatalogData& catalog)
+    {
+        if (reference.rfind("file://", 0) != 0)
+            return {};
+        std::string recordName = TextUtils::toLowerStr(std::filesystem::path(reference.substr(7)).stem().string());
+        auto it = catalog.byInternalName.find(recordName);
+        return it == catalog.byInternalName.end() ? std::filesystem::path{} : it->second;
+    }
+
+    static void loadDamageResistance(const json& node, const CatalogData& catalog, ArmorPartData& data)
+    {
+        if (node.is_object())
+        {
+            for (auto it = node.begin(); it != node.end(); ++it)
+            {
+                if (TextUtils::toLowerStr(it.key()) == "_type_" && it.value().is_string() &&
+                    TextUtils::toLowerStr(it.value().get<std::string>()) == "scitemsuitarmorparams")
+                {
+                    auto refIt = node.find("damageResistance");
+                    if (refIt != node.end() && refIt->is_string())
+                    {
+                        std::filesystem::path resistancePath = resolveRecordPath(refIt->get<std::string>(), catalog);
+                        if (!resistancePath.empty())
+                        {
+                            std::ifstream resistanceFile(resistancePath, std::ios::binary);
+                            if (resistanceFile.is_open())
+                            {
+                                json resistanceRoot = json::parse(resistanceFile, nullptr, false);
+                                if (!resistanceRoot.is_discarded())
+                                    scanArmorPieceNode(resistanceRoot, "", "", data);
+                            }
+                        }
+                    }
+                    break;
+                }
+            }
+            for (auto it = node.begin(); it != node.end(); ++it)
+                loadDamageResistance(it.value(), catalog, data);
+        }
+        else if (node.is_array())
+            for (const auto& el : node)
+                loadDamageResistance(el, catalog, data);
+    }
+
+    static ArmorPartData parseSingleArmorPiece(const std::filesystem::path& piecePath, const std::string& slotLabel, const CatalogData& catalog)
     {
         ArmorPartData data;
         data.slotLabel = slotLabel;
@@ -208,7 +275,10 @@ private:
             return data;
         json root = json::parse(f, nullptr, false);
         if (!root.is_discarded())
+        {
             scanArmorPieceNode(root, "", "", data);
+            loadDamageResistance(root, catalog, data);
+        }
         return data;
     }
 };

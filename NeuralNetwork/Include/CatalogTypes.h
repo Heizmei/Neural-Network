@@ -19,23 +19,11 @@ struct EntityEntry
     double score = 0.0;
 };
 
-struct ShopListing
-{
-    std::string shopName;
-    std::string location;
-    double buyPrice = 0.0;
-    double rentPrice = 0.0;
-};
-
 struct CatalogData
 {
     std::vector<EntityEntry> entries;
     std::unordered_map<std::string, std::filesystem::path> byUuid;
     std::unordered_map<std::string, std::filesystem::path> byInternalName;
-    std::unordered_map<std::string, std::string> itemKeyByInternalName;
-    std::unordered_map<std::string, double> defaultBuyPrice;
-    std::unordered_map<std::string, double> defaultRentPrice;
-    std::unordered_map<std::string, std::vector<ShopListing>> shopsByItemUuid;
 };
 
 struct ComparisonQuery

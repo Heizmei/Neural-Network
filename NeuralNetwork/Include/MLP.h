@@ -51,7 +51,7 @@ public:
 			double error = targets[j] - activations.back()[j];
 			deltas.back()[j] = error * sigmoidDerivative(activations.back()[j]);
 		}
-		for (int i = topology.size() - 2; i > 0; --i) {
+		for (size_t i = topology.size() - 1; i-- > 1;) {
 			deltas[i] = std::vector<double>(topology[i]);
 			for (int j = 0; j < topology[i]; ++j) {
 				double error = 0.0;
