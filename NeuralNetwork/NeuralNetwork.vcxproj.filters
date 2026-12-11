@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Fichiers sources">
@@ -24,8 +24,19 @@
     <ClCompile Include="Source\PathResolver.cpp">
       <Filter>Fichiers sources</Filter>
     </ClCompile>
+    <ClCompile Include="Source\AppController.cpp"><Filter>Fichiers sources</Filter></ClCompile>
+    <ClCompile Include="Source\GuiApp.cpp"><Filter>Fichiers sources</Filter></ClCompile>
+    <ClCompile Include="ThirdParty\imgui-1.93.1\imgui.cpp"><Filter>Fichiers sources</Filter></ClCompile>
+    <ClCompile Include="ThirdParty\imgui-1.93.1\imgui_draw.cpp"><Filter>Fichiers sources</Filter></ClCompile>
+    <ClCompile Include="ThirdParty\imgui-1.93.1\imgui_tables.cpp"><Filter>Fichiers sources</Filter></ClCompile>
+    <ClCompile Include="ThirdParty\imgui-1.93.1\imgui_widgets.cpp"><Filter>Fichiers sources</Filter></ClCompile>
+    <ClCompile Include="ThirdParty\imgui-1.93.1\backends\imgui_impl_win32.cpp"><Filter>Fichiers sources</Filter></ClCompile>
+    <ClCompile Include="ThirdParty\imgui-1.93.1\backends\imgui_impl_dx11.cpp"><Filter>Fichiers sources</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Include\AppController.h"><Filter>Fichiers d%27en-tête</Filter></ClInclude>
+    <ClInclude Include="Include\AppState.h"><Filter>Fichiers d%27en-tête</Filter></ClInclude>
+    <ClInclude Include="Include\GuiApp.h"><Filter>Fichiers d%27en-tête</Filter></ClInclude>
     <ClInclude Include="Include\DataExtractor.h">
       <Filter>Fichiers d%27en-tête</Filter>
     </ClInclude>
@@ -42,6 +53,48 @@
       <Filter>Fichiers d%27en-tête</Filter>
     </ClInclude>
     <ClInclude Include="Include\ExtractInfoFromJson.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\CatalogTypes.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\CatalogLoader.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\JsonExtractionCore.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\ArmorAnalyzer.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\ComponentStatsAnalyzer.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\ExplosiveAnalyzer.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\MeleeAnalyzer.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\MedicalAnalyzer.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\MiningAnalyzer.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\ItemCategory.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\SpecialItemAnalyzer.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\TractorBeamAnalyzer.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\WeaponAnalyzer.h">
+      <Filter>Fichiers d%27en-tête</Filter>
+    </ClInclude>
+    <ClInclude Include="Include\ShipComponentAnalyzer.h">
       <Filter>Fichiers d%27en-tête</Filter>
     </ClInclude>
   </ItemGroup>
