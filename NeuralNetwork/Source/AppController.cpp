@@ -19,7 +19,8 @@ static void BootstrapSearchMlp(MLP_Parser& mlp)
         {{0,1,1,.62,1,1},.95}, {{0,1,0,.45,0,0},.25}
     };
     for (int epoch = 0; epoch < 1000; ++epoch)
-        for (const auto& sample : samples) mlp.train(sample.x, { sample.y });
+        for (const auto& sample : samples)
+            mlp.train(sample.x, { sample.y });
 }
 
 static void BootstrapIntentMlp(MLP_Parser& mlp)
@@ -36,8 +37,10 @@ static void BootstrapIntentMlp(MLP_Parser& mlp)
                 input[category] = 1.0; samples.push_back({input,target});
             }
     }
-    for (double question : {0.0,1.0}) for (double comparison : {0.0,1.0})
-        for (double category : {0.0,1.0}) for (double length : {.1,.5})
+    for (double question : {0.0,1.0})
+        for (double comparison : {0.0,1.0})
+        for (double category : {0.0,1.0})
+            for (double length : {.1,.5})
             samples.push_back({{0,0,0,0,question,comparison,category,length},{0,0,0,0,1}});
     for (int epoch = 0; epoch < 800; ++epoch)
         for (const auto& sample : samples) mlp.train(sample.x, sample.y);
@@ -46,14 +49,20 @@ static void BootstrapIntentMlp(MLP_Parser& mlp)
 template<typename Bootstrap>
 static void InitMlp(MLP_Parser& mlp, const std::filesystem::path& path, Bootstrap bootstrap)
 {
-    if (!mlp.loadWeights(path)) { bootstrap(mlp); mlp.saveWeights(path); }
+    if (!mlp.loadWeights(path)) {
+        bootstrap(mlp);
+        mlp.saveWeights(path);
+    }
 }
 
 void UpdateReport(SearchSession& session, const AppState& state)
 {
     if (session.comparison)
     {
-        if (session.leftResults.empty() || session.rightResults.empty()) { session.report.clear(); return; }
+        if (session.leftResults.empty() || session.rightResults.empty()) {
+            session.report.clear();
+            return;
+        }
         const auto& left = session.leftResults[session.selectedLeft];
         const auto& right = session.rightResults[session.selectedRight];
         session.report = ExtractInfos::compareEntities(left.filePath, left.displayName, right.filePath, right.displayName, session.intent, state.localization, state.catalog);
@@ -68,7 +77,8 @@ void UpdateReport(SearchSession& session, const AppState& state)
 bool RunSearch(SearchSession& session, AppState& state, const char* rawQuery)
 {
     std::string query = TextUtils::trimStr(rawQuery);
-    if (query.empty()) return false;
+    if (query.empty())
+        return false;
     session = SearchSession{};
     session.query = query;
     ComparisonQuery comparison = NeuralNetwork::parseComparisonQuery(query);
@@ -79,12 +89,14 @@ bool RunSearch(SearchSession& session, AppState& state, const char* rawQuery)
         session.rightQuery = comparison.rightQuery;
         session.leftResults = NeuralNetwork::searchWithMlp1(*state.searchMlp, state.catalog.entries, session.leftQuery);
         session.rightResults = NeuralNetwork::searchWithMlp1(*state.searchMlp, state.catalog.entries, session.rightQuery);
-        if (session.leftResults.empty() || session.rightResults.empty()) return false;
+        if (session.leftResults.empty() || session.rightResults.empty()) 
+            return false;
     }
     else
     {
         session.leftResults = NeuralNetwork::searchWithMlp1(*state.searchMlp, state.catalog.entries, query);
-        if (session.leftResults.empty()) return false;
+        if (session.leftResults.empty()) 
+            return false;
     }
     session.intent = state.intentMlp->predict(NeuralNetwork::buildIntentFeatures(query));
     UpdateReport(session, state);
@@ -93,7 +105,8 @@ bool RunSearch(SearchSession& session, AppState& state, const char* rawQuery)
 
 void TrainFeedback(SearchSession& session, AppState& state, bool accepted)
 {
-    if (session.leftResults.empty()) return;
+    if (session.leftResults.empty())
+        return;
     const auto& left = session.leftResults[session.selectedLeft];
     NeuralNetwork::trainMlp1Feedback(*state.searchMlp, left, session.comparison ? session.leftQuery : session.query, accepted, 15);
     if (session.comparison && !session.rightResults.empty())
@@ -105,7 +118,8 @@ void TrainFeedback(SearchSession& session, AppState& state, bool accepted)
         bool any = false;
         for (size_t i = 0; i < target.size() && i < session.intent.size(); ++i)
             if (session.intent[i] > .5) { target[i] = 1.0; any = true; }
-        if (!any) target[4] = 1.0;
+        if (!any) 
+            target[4] = 1.0;
     }
     else
         for (size_t i = 0; i < target.size() && i < session.intent.size(); ++i)

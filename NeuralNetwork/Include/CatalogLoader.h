@@ -49,10 +49,7 @@ public:
             if (firstLine)
             {
                 firstLine = false;
-                if (line.size() >= 3 &&
-                    static_cast<unsigned char>(line[0]) == 0xEF &&
-                    static_cast<unsigned char>(line[1]) == 0xBB &&
-                    static_cast<unsigned char>(line[2]) == 0xBF)
+                if (line.size() >= 3 && static_cast<unsigned char>(line[0]) == 0xEF && static_cast<unsigned char>(line[1]) == 0xBB && static_cast<unsigned char>(line[2]) == 0xBF)
                 {
                     line.erase(0, 3);
                 }
@@ -84,8 +81,7 @@ public:
     static CatalogData loadRawCatalog(const std::filesystem::path& dataDir, bool forceRebuild = false)
     {
         namespace fs = std::filesystem;
-        // Version 21 stores entity paths relative to dataDir so the cache can
-        // be moved with the installation to another user's machine.
+
         fs::path cacheFile = dataDir / "raw_catalog_v21.json";
         CatalogData catalog;
         std::error_code ec;
@@ -142,10 +138,7 @@ public:
             if (start >= end)
                 break;
 
-            workers.emplace_back([&, t, start, end]()
-                {
-                    parseEntitySlice(entityFiles, start, end, locDict, buckets[t]);
-                });
+            workers.emplace_back([&, t, start, end]() { parseEntitySlice(entityFiles, start, end, locDict, buckets[t]); });
         }
         for (auto& w : workers)
             w.join();
@@ -161,15 +154,12 @@ public:
                 std::string lowInternal = TextUtils::toLowerStr(item.entry.internalName);
                 if (!item.entry.uuid.empty())
                     catalog.byUuid[item.entry.uuid] = item.entry.filePath;
-
                 catalog.byInternalName[lowInternal] = item.entry.filePath;
-
                 catalog.entries.push_back(std::move(item.entry));
             }
         }
 
         saveToCache(cacheFile, dataDir, catalog);
-
         double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         std::cout << "[Indexation] Terminee en " << elapsed << "s.\n";
         return catalog;
@@ -202,7 +192,6 @@ private:
 
     static std::string extractRootUuidFast(const std::string& rawJson)
     {
-        // 1. Dans les JSON StarBreaker, "__id" racine est indente de 2 espaces en fin de fichier (apres "Components")
         for (const char* rootKey : { "\n  \"__id\"", "\n  \"_recordid_\"", "\n  \"__ID\"", "\n  \"_RecordID_\"" })
         {
             size_t pos = rawJson.rfind(rootKey);
@@ -214,11 +203,8 @@ private:
             }
         }
 
-        // 2. Fallback sur les 1024 premiers ou 1024 derniers octets (JSON compact sans indentation)
         std::string head = TextUtils::toLowerStr(rawJson.substr(0, std::min<size_t>(rawJson.size(), 1024)));
-        std::string tail = (rawJson.size() > 1024)
-            ? TextUtils::toLowerStr(rawJson.substr(rawJson.size() - 1024))
-            : std::string();
+        std::string tail = (rawJson.size() > 1024) ? TextUtils::toLowerStr(rawJson.substr(rawJson.size() - 1024)) : std::string();
 
         for (const char* key : { "\"_recordid_\"", "\"__id\"" })
         {
@@ -242,7 +228,6 @@ private:
             }
         }
 
-        // 3. Repli pour d'autres formats JSON
         std::string scanHead = TextUtils::toLowerStr(rawJson.substr(0, std::min<size_t>(rawJson.size(), 4096)));
         for (const char* key : { "\"recordid\"", "\"guid\"", "\"uuid\"", "\"id\"" })
         {
@@ -274,7 +259,6 @@ private:
             f.seekg(0, std::ios::beg);
             rawContent.resize(static_cast<size_t>(sz));
             f.read(&rawContent[0], sz);
-
             std::string internalName = filePath.stem().string();
             std::string displayName = extractDisplayNameFast(rawContent, locDict, internalName);
             std::string primaryUuid = extractRootUuidFast(rawContent);
@@ -289,7 +273,6 @@ private:
     {
         if (locDict.empty())
             return fallbackStem;
-
         for (const char* field : { "\"displayName\"", "\"DisplayName\"", "\"name\"", "\"Name\"" })
         {
             size_t pos = 0;

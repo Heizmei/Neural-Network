@@ -104,11 +104,13 @@ private:
             if (type != node.end() && type->is_string() && lower(type->get<std::string>()).find(token) != std::string::npos)
                 return true;
             for (auto it = node.begin(); it != node.end(); ++it)
-                if (hasType(it.value(), token)) return true;
+                if (hasType(it.value(), token))
+                    return true;
         }
         else if (node.is_array())
             for (const auto& value : node)
-                if (hasType(value, token)) return true;
+                if (hasType(value, token))
+                    return true;
         return false;
     }
 
@@ -130,17 +132,21 @@ private:
                 for (const char* key : { "Type", "SubType", "Tags" })
                 {
                     auto value = attach->find(key);
-                    if (value != attach->end() && value->is_string()) metadata += " " + lower(value->get<std::string>());
+                    if (value != attach->end() && value->is_string())
+                        metadata += " " + lower(value->get<std::string>());
                 }
                 for (const auto& marker : markers)
-                    if (metadata.find(marker) != std::string::npos) return true;
+                    if (metadata.find(marker) != std::string::npos)
+                        return true;
             }
             for (auto it = node.begin(); it != node.end(); ++it)
-                if (attachMetadataHas(it.value(), markers)) return true;
+                if (attachMetadataHas(it.value(), markers))
+                    return true;
         }
         else if (node.is_array())
             for (const auto& value : node)
-                if (attachMetadataHas(value, markers)) return true;
+                if (attachMetadataHas(value, markers))
+                    return true;
         return false;
     }
 
@@ -159,11 +165,13 @@ private:
                 }
             }
             for (auto it = node.begin(); it != node.end(); ++it)
-                if (attachHasExactMarker(it.value(), marker)) return true;
+                if (attachHasExactMarker(it.value(), marker))
+                    return true;
         }
         else if (node.is_array())
             for (const auto& value : node)
-                if (attachHasExactMarker(value, marker)) return true;
+                if (attachHasExactMarker(value, marker))
+                    return true;
         return false;
     }
 };

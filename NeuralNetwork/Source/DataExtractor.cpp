@@ -22,7 +22,8 @@ long long DataExtractor::readSavedTimestamp(const fs::path& stampFile) const
 {
     std::ifstream in(stampFile);
     long long ts = 0;
-    if (in >> ts) return ts;
+    if (in >> ts)
+        return ts;
     return 0;
 }
 

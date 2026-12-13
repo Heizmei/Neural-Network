@@ -31,7 +31,8 @@ public:
             appendNumber(out, *action, "healingBreakTime", "Interruption du soin", "s");
             appendNumber(out, *action, "maxDoseForAutoAdjustment", "Dose max pour ajustement auto", "");
             const std::string ammo = text(*action, "medicalAmmoType");
-            if (!ammo.empty()) out << "    Reserve medicale : " << ammo << "\n";
+            if (!ammo.empty())
+                out << "    Reserve medicale : " << ammo << "\n";
         }
         if (actions.empty())
             out << "  Les effets detailles sont lus depuis les donnees de consommable lorsque ce record en contient.\n";
@@ -55,8 +56,10 @@ private:
         std::ostringstream out;
         out << std::fixed << std::setprecision(2) << value;
         std::string result = out.str();
-        while (!result.empty() && result.back() == '0') result.pop_back();
-        if (!result.empty() && result.back() == '.') result.pop_back();
+        while (!result.empty() && result.back() == '0')
+            result.pop_back();
+        if (!result.empty() && result.back() == '.') 
+            result.pop_back();
         return result;
     }
     static void appendNumber(std::ostringstream& out, const Json& node, const std::string& key,
@@ -64,18 +67,22 @@ private:
     {
         bool has = false;
         const double value = number(node, key, has);
-        if (has && value != 0.0) out << "    " << label << " : " << format(value) << (unit.empty() ? "" : " " + unit) << "\n";
+        if (has && value != 0.0) 
+            out << "    " << label << " : " << format(value) << (unit.empty() ? "" : " " + unit) << "\n";
     }
     static void collectHealingActions(const Json& node, std::vector<const Json*>& found)
     {
         if (node.is_object())
         {
             const std::string type = TextUtils::toLowerStr(text(node, "_Type_"));
-            if (type == "sweaponactionfirehealingbeamparams") found.push_back(&node);
-            for (auto it = node.begin(); it != node.end(); ++it) collectHealingActions(it.value(), found);
+            if (type == "sweaponactionfirehealingbeamparams")
+                found.push_back(&node);
+            for (auto it = node.begin(); it != node.end(); ++it)
+                collectHealingActions(it.value(), found);
         }
         else if (node.is_array())
-            for (const auto& item : node) collectHealingActions(item, found);
+            for (const auto& item : node)
+                collectHealingActions(item, found);
     }
     static std::vector<const Json*> findHealingActions(const Json& root)
     {

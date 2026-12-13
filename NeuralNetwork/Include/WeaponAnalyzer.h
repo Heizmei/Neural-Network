@@ -71,7 +71,8 @@ public:
         double damagePerProjectile() const
         {
             double total = 0.0;
-            for (const auto& damage : damageByType) total += damage.second;
+            for (const auto& damage : damageByType) 
+                total += damage.second;
             return total;
         }
 
@@ -80,12 +81,16 @@ public:
             const FireMode* best = nullptr;
             for (const auto& mode : modes)
             {
-                if (!modeHasComparableDamage(mode)) continue;
-                if (!best || theoreticalDps(mode) > theoreticalDps(*best)) best = &mode;
+                if (!modeHasComparableDamage(mode))
+                    continue;
+                if (!best || theoreticalDps(mode) > theoreticalDps(*best)) 
+                    best = &mode;
             }
-            if (best) return best;
+            if (best) 
+                return best;
             for (const auto& mode : modes)
-                if (!best || mode.fireRateRpm > best->fireRateRpm) best = &mode;
+                if (!best || mode.fireRateRpm > best->fireRateRpm)
+                    best = &mode;
             return best;
         }
 
@@ -117,7 +122,8 @@ public:
         std::vector<const WeaponJson*> components;
         findTyped(root, "SCItemWeaponComponentParams", components);
         profile.isWeapon = !components.empty();
-        if (!profile.isWeapon) return profile;
+        if (!profile.isWeapon)
+            return profile;
         if (!ItemCategoryClassifier::isWeapon(profile.category))
             profile.category = ItemCategoryClassifier::isPersonalEquipment(root) ? ItemCategory::PersonalWeapon : ItemCategory::ShipWeapon;
         profile.sizeLabel = findAttachSize(root);
@@ -133,7 +139,8 @@ public:
                 for (const auto* ammo : ammoContainers)
                 {
                     WeaponJson ammoRecord = loadReferencedJson(text(*ammo, "ammoParamsRecord"), catalog);
-                    if (ammoRecord.is_object()) readAmmo(ammoRecord, profile);
+                    if (ammoRecord.is_object()) 
+                        readAmmo(ammoRecord, profile);
                     profile.magazineCapacity = std::max(profile.magazineCapacity,
                         number(*ammo, "maxAmmoCount", number(*ammo, "initialAmmoCount")));
                     if (profile.ammunitionName.empty())
@@ -177,14 +184,17 @@ public:
                         mode.hasSpread = true;
                     }
                 }
-                if (!((mode.fireRateRpm > 0.0 && launch) || mode.beamDps > 0.0 || mode.maxEnergyDraw > 0.0)) continue;
+                if (!((mode.fireRateRpm > 0.0 && launch) || mode.beamDps > 0.0 || mode.maxEnergyDraw > 0.0)) 
+                    continue;
                 const std::string identity = lower(mode.name + mode.type + format(mode.fireRateRpm));
-                if (seenModes.insert(identity).second) profile.modes.push_back(std::move(mode));
+                if (seenModes.insert(identity).second)
+                    profile.modes.push_back(std::move(mode));
             }
 
         }
         std::sort(profile.modes.begin(), profile.modes.end(), [](const FireMode& a, const FireMode& b) {
-            if (a.name != b.name) return a.name < b.name;
+            if (a.name != b.name) 
+                return a.name < b.name;
             return a.fireRateRpm > b.fireRateRpm;
         });
         return profile;
@@ -192,23 +202,27 @@ public:
 
     static std::string buildReport(const Profile& profile)
     {
-        if (!profile.isWeapon) return {};
+        if (!profile.isWeapon) 
+            return {};
         std::ostringstream out;
         out << (profile.category == ItemCategory::PersonalWeapon ? "\n=== ARME PERSONNELLE ===\n" : "\n=== ARME DE VAISSEAU ===\n");
         if (profile.category == ItemCategory::ShipWeapon && !profile.sizeLabel.empty())
             out << "  Taille : " << profile.sizeLabel << "\n";
-        if (!profile.ammunitionName.empty()) out << "  Munition : " << profile.ammunitionName << "\n";
+        if (!profile.ammunitionName.empty())
+            out << "  Munition : " << profile.ammunitionName << "\n";
         if (profile.hasDamage)
         {
             out << "  Degats par projectile : " << format(profile.damagePerProjectile()) << "\n";
             for (const auto& damage : profile.damageByType)
-                if (damage.second > 0.0) out << "    " << damage.first << " : " << format(damage.second) << "\n";
+                if (damage.second > 0.0) 
+                    out << "    " << damage.first << " : " << format(damage.second) << "\n";
         }
         if (!profile.detonationDamageByType.empty())
         {
             out << "  Degats d'explosion :\n";
             for (const auto& damage : profile.detonationDamageByType)
-                if (damage.second > 0.0) out << "    " << damage.first << " : " << format(damage.second) << "\n";
+                if (damage.second > 0.0) 
+                    out << "    " << damage.first << " : " << format(damage.second) << "\n";
         }
         if (profile.explosionRadiusMin > 0.0 || profile.explosionRadiusMax > 0.0)
             out << "  Rayon d'explosion : " << format(profile.explosionRadiusMin) << " a " << format(profile.explosionRadiusMax) << " m\n";
@@ -216,13 +230,15 @@ public:
             out << "  Penetration de base : " << format(profile.penetrationDistance) << " m\n";
         if (profile.magazineCapacity > 0.0)
             out << "  Chargeur : " << format(profile.magazineCapacity) << " coups\n";
-        if (profile.projectileSpeed > 0.0) out << "  Vitesse projectile : " << format(profile.projectileSpeed) << " m/s\n";
+        if (profile.projectileSpeed > 0.0) 
+            out << "  Vitesse projectile : " << format(profile.projectileSpeed) << " m/s\n";
         if (profile.projectileSpeed > 0.0 && profile.projectileLifetime > 0.0)
             out << "  Portee theorique : " << format(profile.projectileSpeed * profile.projectileLifetime) << " m\n";
         for (const auto& mode : profile.modes)
         {
             out << "  Mode " << (mode.name.empty() ? mode.type : mode.name) << " :\n";
-            if (mode.fireRateRpm > 0.0) out << "    Cadence : " << format(mode.fireRateRpm) << " RPM\n";
+            if (mode.fireRateRpm > 0.0)
+                out << "    Cadence : " << format(mode.fireRateRpm) << " RPM\n";
             if (mode.beamDps > 0.0)
             {
                 out << "    DPS faisceau : " << format(mode.beamDps) << "\n";
@@ -232,15 +248,20 @@ public:
             else if (profile.hasDamage && mode.fireRateRpm > 0.0)
             {
                 out << "    Degats par declenchement : " << format(profile.damagePerTrigger(mode));
-                if (mode.pelletsPerTrigger > 1) out << " (" << mode.pelletsPerTrigger << " projectiles)";
+                if (mode.pelletsPerTrigger > 1) 
+                    out << " (" << mode.pelletsPerTrigger << " projectiles)";
                 out << "\n    DPS theorique : " << format(profile.modeDps(mode)) << "\n";
             }
             if (mode.minEnergyDraw > 0.0 || mode.maxEnergyDraw > 0.0)
                 out << "    Consommation d'energie : " << format(mode.minEnergyDraw) << " a " << format(mode.maxEnergyDraw) << "\n";
-            if (mode.fullDamageRange > 0.0) out << "    Portee a plein degat : " << format(mode.fullDamageRange) << " m\n";
-            if (mode.zeroDamageRange > 0.0) out << "    Portee de degat nul : " << format(mode.zeroDamageRange) << " m\n";
-            if (mode.heatPerSecond > 0.0) out << "    Chaleur : " << format(mode.heatPerSecond) << " /s\n";
-            if (mode.wearPerSecond > 0.0) out << "    Usure : " << format(mode.wearPerSecond) << " /s\n";
+            if (mode.fullDamageRange > 0.0) 
+                out << "    Portee a plein degat : " << format(mode.fullDamageRange) << " m\n";
+            if (mode.zeroDamageRange > 0.0) 
+                out << "    Portee de degat nul : " << format(mode.zeroDamageRange) << " m\n";
+            if (mode.heatPerSecond > 0.0)
+                out << "    Chaleur : " << format(mode.heatPerSecond) << " /s\n";
+            if (mode.wearPerSecond > 0.0)
+                out << "    Usure : " << format(mode.wearPerSecond) << " /s\n";
             if (mode.chargeUpTime > 0.0 || mode.chargeDownTime > 0.0)
                 out << "    Charge / decharge : " << format(mode.chargeUpTime) << " / " << format(mode.chargeDownTime) << " s\n";
             if (mode.hasSpread)
@@ -308,17 +329,35 @@ public:
                 modeB && modeB->hasSpread, modeB ? modeB->spreadMax : 0.0, "", false);
         }
         std::set<std::string> damageTypes;
-        for (const auto& item : a.damageByType) damageTypes.insert(item.first);
-        for (const auto& item : b.damageByType) damageTypes.insert(item.first);
-        if (modeA) for (const auto& item : modeA->beamDamageByType) damageTypes.insert(item.first);
-        if (modeB) for (const auto& item : modeB->beamDamageByType) damageTypes.insert(item.first);
+        for (const auto& item : a.damageByType) 
+            damageTypes.insert(item.first);
+        for (const auto& item : b.damageByType) 
+            damageTypes.insert(item.first);
+        if (modeA)
+            for (const auto& item : modeA->beamDamageByType) 
+            damageTypes.insert(item.first);
+        if (modeB)
+            for (const auto& item : modeB->beamDamageByType) 
+            damageTypes.insert(item.first);
         for (const auto& type : damageTypes)
         {
             auto aShot = a.damageByType.find(type), bShot = b.damageByType.find(type);
             bool hasA = aShot != a.damageByType.end(), hasB = bShot != b.damageByType.end();
             double valueA = hasA ? aShot->second : 0.0, valueB = hasB ? bShot->second : 0.0;
-            if (modeA) { auto i = modeA->beamDamageByType.find(type); if (i != modeA->beamDamageByType.end()) { valueA = i->second; hasA = true; } }
-            if (modeB) { auto i = modeB->beamDamageByType.find(type); if (i != modeB->beamDamageByType.end()) { valueB = i->second; hasB = true; } }
+            if (modeA) { 
+                auto i = modeA->beamDamageByType.find(type);
+                if (i != modeA->beamDamageByType.end()) { 
+                    valueA = i->second;
+                    hasA = true;
+                }
+            }
+            if (modeB) { 
+                auto i = modeB->beamDamageByType.find(type);
+                if (i != modeB->beamDamageByType.end()) {
+                    valueB = i->second;
+                    hasB = true;
+                } 
+            }
             const bool beamA = modeA && modeA->beamDamageByType.find(type) != modeA->beamDamageByType.end();
             const bool beamB = modeB && modeB->beamDamageByType.find(type) != modeB->beamDamageByType.end();
             if (beamA == beamB)
@@ -328,8 +367,10 @@ public:
                     hasB, format(valueB) + (beamB ? " /s" : " / projectile"), "Unites differentes : pas de difference numerique calculee");
         }
         std::set<std::string> blastTypes;
-        for (const auto& item : a.detonationDamageByType) blastTypes.insert(item.first);
-        for (const auto& item : b.detonationDamageByType) blastTypes.insert(item.first);
+        for (const auto& item : a.detonationDamageByType)
+            blastTypes.insert(item.first);
+        for (const auto& item : b.detonationDamageByType)
+            blastTypes.insert(item.first);
         for (const auto& type : blastTypes)
         {
             const auto va = a.detonationDamageByType.find(type), vb = b.detonationDamageByType.find(type);
@@ -340,41 +381,47 @@ public:
     }
 
 private:
-    static std::string lower(std::string value) { return TextUtils::toLowerStr(std::move(value)); }
+    static std::string lower(std::string value) { 
+        return TextUtils::toLowerStr(std::move(value)); 
+    }
 
     static std::string format(double value)
     {
         std::ostringstream out;
         out << std::fixed << std::setprecision(2) << value;
         std::string result = out.str();
-        while (!result.empty() && result.back() == '0') result.pop_back();
-        if (!result.empty() && result.back() == '.') result.pop_back();
+        while (!result.empty() && result.back() == '0') 
+            result.pop_back();
+        if (!result.empty() && result.back() == '.') 
+            result.pop_back();
         return result;
     }
 
     static std::string compareRow(const std::string& label, bool hasA, double a, bool hasB, double b,
         const std::string& unit, bool higherIsBetter = true)
     {
-        if (!hasA && !hasB) return {};
+        if (!hasA && !hasB)
+            return {};
         const std::string suffix = unit.empty() ? "" : " " + unit;
         std::ostringstream out;
         std::string difference = "—";
         if (hasA && hasB)
         {
             const double diff = b - a;
-            if (std::abs(diff) < 0.005) difference = "Egalite";
-            else difference = (diff > 0.0 ? "+" : "") + format(diff) + suffix +
-                (higherIsBetter ? (diff > 0.0 ? " | #2 meilleur" : " | #1 meilleur") : (diff < 0.0 ? " | #2 meilleur" : " | #1 meilleur"));
+            if (std::abs(diff) < 0.005)
+                difference = "Egalite";
+            else 
+                difference = (diff > 0.0 ? "+" : "") + format(diff) + suffix + (higherIsBetter ? (diff > 0.0 ? " | #2 meilleur" : " | #1 meilleur") : (diff < 0.0 ? " | #2 meilleur" : " | #1 meilleur"));
         }
         out << "  @VSROW|" << safeField(label) << "|" << safeField(hasA ? format(a) + suffix : "N/D")
             << "|" << safeField(hasB ? format(b) + suffix : "N/D") << "|" << safeField(difference) << "\n";
         return out.str();
     }
 
-    static std::string compareTextRow(const std::string& label, bool hasA, const std::string& a, bool hasB, const std::string& b,
-        const std::string& difference = "Modes de tir")
+    static std::string compareTextRow(const std::string& label, bool hasA, const std::string& a, bool hasB, const std::string& b, const std::string& difference = "Modes de tir")
     {
-        if (!hasA && !hasB) return {};
+        if (!hasA && !hasB)
+            return {};
         return "  @VSROW|" + safeField(label) + "|" + safeField(hasA ? a : "N/D") + "|" +
             safeField(hasB ? b : "N/D") + "|" + safeField(difference) + "\n";
     }
@@ -384,12 +431,16 @@ private:
         std::string result;
         for (const auto& mode : profile.modes)
         {
-            if (!result.empty()) result += " ; ";
+            if (!result.empty())
+                result += " ; ";
             result += mode.name.empty() ? mode.type : mode.name;
             result += ": ";
-            if (mode.beamDps > 0.0) result += format(mode.beamDps) + " DPS";
-            else if (profile.hasDamage) result += format(profile.damagePerTrigger(mode)) + " / tir";
-            if (mode.fireRateRpm > 0.0) result += (mode.beamDps > 0.0 || profile.hasDamage ? ", " : "") + format(mode.fireRateRpm) + " RPM";
+            if (mode.beamDps > 0.0)
+                result += format(mode.beamDps) + " DPS";
+            else if (profile.hasDamage)
+                result += format(profile.damagePerTrigger(mode)) + " / tir";
+            if (mode.fireRateRpm > 0.0)
+                result += (mode.beamDps > 0.0 || profile.hasDamage ? ", " : "") + format(mode.fireRateRpm) + " RPM";
         }
         return result;
     }
@@ -423,13 +474,16 @@ private:
         if (node.is_object())
         {
             auto it = node.find(key);
-            if (it != node.end() && it->is_object()) return &*it;
+            if (it != node.end() && it->is_object())
+                return &*it;
             for (auto child = node.begin(); child != node.end(); ++child)
-                if (const auto* found = findObjectContainingKey(child.value(), key)) return found;
+                if (const auto* found = findObjectContainingKey(child.value(), key))
+                    return found;
         }
         else if (node.is_array())
             for (const auto& item : node)
-                if (const auto* found = findObjectContainingKey(item, key)) return found;
+                if (const auto* found = findObjectContainingKey(item, key))
+                    return found;
         return nullptr;
     }
 
@@ -443,28 +497,33 @@ private:
                 auto size = attach->find("Size");
                 if (size != attach->end())
                 {
-                    if (size->is_number_integer()) return "S" + std::to_string(size->get<int>());
+                    if (size->is_number_integer()) 
+                        return "S" + std::to_string(size->get<int>());
                     if (size->is_string())
                     {
                         std::string value = TextUtils::trimStr(size->get<std::string>());
-                        if (!value.empty() && (value.front() == 'S' || value.front() == 's')) return value;
+                        if (!value.empty() && (value.front() == 'S' || value.front() == 's'))
+                            return value;
                         return value;
                     }
                 }
             }
             for (auto it = node.begin(); it != node.end(); ++it)
-                if (const std::string value = findAttachSize(it.value()); !value.empty()) return value;
+                if (const std::string value = findAttachSize(it.value()); !value.empty())
+                    return value;
         }
         else if (node.is_array())
             for (const auto& value : node)
-                if (const std::string size = findAttachSize(value); !size.empty()) return size;
+                if (const std::string size = findAttachSize(value); !size.empty())
+                    return size;
         return {};
     }
 
     static std::filesystem::path resolveFileReference(const std::string& reference, const CatalogData& catalog)
     {
         std::string value = TextUtils::trimStr(reference);
-        if (value.empty()) return {};
+        if (value.empty())
+            return {};
 
         constexpr const char* filePrefix = "file://";
         if (lower(value).rfind(filePrefix, 0) == 0)
@@ -473,14 +532,16 @@ private:
             std::replace(value.begin(), value.end(), '\\', '/');
             const std::string name = lower(std::filesystem::path(value).stem().string());
             const auto byName = catalog.byInternalName.find(name);
-            if (byName != catalog.byInternalName.end()) return byName->second;
+            if (byName != catalog.byInternalName.end())
+                return byName->second;
         }
 
         const std::string uuid = TextUtils::normalizeUuid(value);
         if (!uuid.empty())
         {
             const auto byId = catalog.byUuid.find(uuid);
-            if (byId != catalog.byUuid.end()) return byId->second;
+            if (byId != catalog.byUuid.end())
+                return byId->second;
         }
 
         const std::string name = lower(std::filesystem::path(value).stem().string());
@@ -490,9 +551,11 @@ private:
 
     static WeaponJson readJson(const std::filesystem::path& path)
     {
-        if (path.empty()) return {};
+        if (path.empty())
+            return {};
         std::ifstream input(path, std::ios::binary);
-        if (!input.is_open()) return {};
+        if (!input.is_open())
+            return {};
         WeaponJson value = WeaponJson::parse(input, nullptr, false);
         return value.is_discarded() ? WeaponJson{} : value;
     }
@@ -510,10 +573,12 @@ private:
             auto typeIt = node.find("_Type_");
             if (typeIt != node.end() && typeIt->is_string() && lower(typeIt->get<std::string>()) == lower(type))
                 found.push_back(&node);
-            for (auto it = node.begin(); it != node.end(); ++it) findTyped(it.value(), type, found);
+            for (auto it = node.begin(); it != node.end(); ++it)
+                findTyped(it.value(), type, found);
         }
         else if (node.is_array())
-            for (const auto& item : node) findTyped(item, type, found);
+            for (const auto& item : node)
+                findTyped(item, type, found);
     }
 
     static void findTypesContaining(const WeaponJson& node, const std::string& token,
@@ -521,11 +586,14 @@ private:
     {
         if (node.is_object())
         {
-            if (lower(text(node, "_Type_")).find(token) != std::string::npos) found.push_back(&node);
-            for (auto it = node.begin(); it != node.end(); ++it) findTypesContaining(it.value(), token, found);
+            if (lower(text(node, "_Type_")).find(token) != std::string::npos)
+                found.push_back(&node);
+            for (auto it = node.begin(); it != node.end(); ++it)
+                findTypesContaining(it.value(), token, found);
         }
         else if (node.is_array())
-            for (const auto& item : node) findTypesContaining(item, token, found);
+            for (const auto& item : node)
+                findTypesContaining(item, token, found);
     }
 
     static void findFireActions(const WeaponJson& node, std::vector<const WeaponJson*>& found)
@@ -539,10 +607,12 @@ private:
                 if (type.rfind("sweaponactionfire", 0) == 0)
                     found.push_back(&node);
             }
-            for (auto it = node.begin(); it != node.end(); ++it) findFireActions(it.value(), found);
+            for (auto it = node.begin(); it != node.end(); ++it)
+                findFireActions(it.value(), found);
         }
         else if (node.is_array())
-            for (const auto& item : node) findFireActions(item, found);
+            for (const auto& item : node)
+                findFireActions(item, found);
     }
 
     static WeaponJson loadReferencedJson(const std::string& reference, const CatalogData& catalog)
@@ -554,16 +624,19 @@ private:
     static double sumDamage(const std::map<std::string, double>& values)
     {
         double sum = 0.0;
-        for (const auto& value : values) sum += value.second;
+        for (const auto& value : values) 
+            sum += value.second;
         return sum;
     }
 
     static void readBeamDamage(const WeaponJson& action, FireMode& mode)
     {
         const WeaponJson* block = object(action, "damagePerSecond");
-        if (!block) return;
+        if (!block) 
+            return;
         const WeaponJson* info = object(*block, "DamageInfo");
-        if (!info) info = block;
+        if (!info)
+            info = block;
         static const std::vector<std::pair<std::string, std::string>> types = {
             { "DamagePhysical", "Physique" }, { "DamageEnergy", "Energie" },
             { "DamageDistortion", "Distorsion" }, { "DamageThermal", "Thermique" },
@@ -572,7 +645,8 @@ private:
         for (const auto& type : types)
         {
             const double amount = number(*info, type.first);
-            if (amount > 0.0) mode.beamDamageByType[type.second] = amount;
+            if (amount > 0.0)
+                mode.beamDamageByType[type.second] = amount;
         }
     }
 
@@ -582,7 +656,8 @@ private:
         profile.projectileSpeed = number(*value, "speed", profile.projectileSpeed);
         profile.projectileLifetime = number(*value, "lifetime", profile.projectileLifetime);
         const WeaponJson* projectile = object(*value, "projectileParams");
-        if (!projectile) projectile = findObjectContainingKey(*value, "projectileParams");
+        if (!projectile)
+            projectile = findObjectContainingKey(*value, "projectileParams");
         std::vector<const WeaponJson*> projectileBlocks;
         if (projectile)
             projectileBlocks.push_back(projectile);
@@ -592,19 +667,26 @@ private:
         for (const WeaponJson* projectileBlock : projectileBlocks)
         {
             const WeaponJson* damage = object(*projectileBlock, "damage");
-            if (!damage) damage = findObjectContainingKey(*projectileBlock, "damage");
-            if (damage) readDamageValues(*damage, profile.damageByType);
+            if (!damage)
+                damage = findObjectContainingKey(*projectileBlock, "damage");
+            if (damage)
+                readDamageValues(*damage, profile.damageByType);
 
             const WeaponJson* detonation = object(*projectileBlock, "detonationParams");
-            if (!detonation) detonation = findObjectContainingKey(*projectileBlock, "detonationParams");
+            if (!detonation)
+                detonation = findObjectContainingKey(*projectileBlock, "detonationParams");
             if (detonation)
             {
                 const WeaponJson* blastDamage = object(*detonation, "damage");
-                if (!blastDamage) blastDamage = findObjectContainingKey(*detonation, "damage");
-                if (blastDamage) readDamageValues(*blastDamage, profile.detonationDamageByType);
-                else readDamageValues(*detonation, profile.detonationDamageByType);
+                if (!blastDamage) 
+                    blastDamage = findObjectContainingKey(*detonation, "damage");
+                if (blastDamage)
+                    readDamageValues(*blastDamage, profile.detonationDamageByType);
+                else 
+                    readDamageValues(*detonation, profile.detonationDamageByType);
                 const WeaponJson* radius = object(*detonation, "explosionParams");
-                if (!radius) radius = findObjectContainingKey(*detonation, "explosionParams");
+                if (!radius)
+                    radius = findObjectContainingKey(*detonation, "explosionParams");
                 if (radius)
                 {
                     profile.explosionRadiusMin = std::max(profile.explosionRadiusMin, number(*radius, "minRadius"));
@@ -612,7 +694,8 @@ private:
                 }
             }
             const WeaponJson* penetration = object(*projectileBlock, "penetrationParams");
-            if (!penetration) penetration = findObjectContainingKey(*projectileBlock, "penetrationParams");
+            if (!penetration) 
+                penetration = findObjectContainingKey(*projectileBlock, "penetrationParams");
             if (penetration)
                 profile.penetrationDistance = std::max(profile.penetrationDistance, number(*penetration, "basePenetrationDistance"));
         }
@@ -630,7 +713,8 @@ private:
         {
             bool found = false;
             const double amount = findNumberRecursive(damage, type.first, found);
-            if (found && amount > 0.0) values[type.second] = amount;
+            if (found && amount > 0.0) 
+                values[type.second] = amount;
         }
     }
 
@@ -639,12 +723,18 @@ private:
         if (node.is_object())
         {
             auto value = node.find(key);
-            if (value != node.end() && value->is_number()) { found = true; return value->get<double>(); }
+            if (value != node.end() && value->is_number()) {
+                found = true;
+                return value->get<double>();
+            }
             for (auto it = node.begin(); it != node.end(); ++it)
             {
                 bool nested = false;
                 const double result = findNumberRecursive(it.value(), key, nested);
-                if (nested) { found = true; return result; }
+                if (nested) {
+                    found = true;
+                    return result;
+                }
             }
         }
         else if (node.is_array())
@@ -652,7 +742,10 @@ private:
             {
                 bool nested = false;
                 const double result = findNumberRecursive(item, key, nested);
-                if (nested) { found = true; return result; }
+                if (nested) {
+                    found = true;
+                    return result;
+                }
             }
         return 0.0;
     }

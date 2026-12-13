@@ -72,7 +72,8 @@ public:
 	}
 	bool saveWeights(const std::filesystem::path& fileName) const {
 		std::ofstream outFile(fileName, std::ios::binary);
-		if (!outFile) return false;
+		if (!outFile)
+			return false;
 
 		size_t numLayers = topology.size();
 		outFile.write(reinterpret_cast<const char*>(&numLayers), sizeof(numLayers));
@@ -91,15 +92,18 @@ public:
 
 	bool loadWeights(const std::filesystem::path& filePath) {
 		std::ifstream inFile(filePath, std::ios::binary);
-		if (!inFile) return false;
+		if (!inFile)
+			return false;
 
 		size_t numLayers = 0;
 		inFile.read(reinterpret_cast<char*>(&numLayers), sizeof(numLayers));
-		if (!inFile || numLayers != topology.size()) return false;
+		if (!inFile || numLayers != topology.size()) 
+			return false;
 
 		std::vector<int> savedTopology(numLayers);
 		inFile.read(reinterpret_cast<char*>(savedTopology.data()), numLayers * sizeof(int));
-		if (!inFile || savedTopology != topology) return false;
+		if (!inFile || savedTopology != topology) 
+			return false;
 
 		for (auto& layerWeights : weights) {
 			for (auto& neuronWeights : layerWeights) {

@@ -11,9 +11,6 @@
 #include "CatalogTypes.h"
 #include "Json/json.hpp"
 
-// Mining heads, hand-held mining attachments and mining modules share several
-// DataCore modifier records. This analyzer reads those typed blocks without
-// relying on item names, which change between patches and localizations.
 class MiningAnalyzer
 {
     using Json = nlohmann::json;
@@ -29,9 +26,12 @@ public:
         const auto miningLaserParams = findTypesContaining(root, "mininglaserparams");
         const auto miningModifierParams = findTypesContaining(root, "itemminingmodifierparams");
         const auto miningActions = findTyped(root, "SWeaponActionFireBeamParams");
-        if (!miningLaserParams.empty()) out << "  Famille : tete / outil laser de minage\n";
-        else if (!miningModifierParams.empty()) out << "  Famille : module ou gadget de modification miniere\n";
-        else out << "  Famille : equipement minier\n";
+        if (!miningLaserParams.empty())
+            out << "  Famille : tete / outil laser de minage\n";
+        else if (!miningModifierParams.empty())
+            out << "  Famille : module ou gadget de modification miniere\n";
+        else 
+            out << "  Famille : equipement minier\n";
 
         for (const Json* action : miningActions)
         {
@@ -83,8 +83,10 @@ private:
         std::ostringstream out;
         out << std::fixed << std::setprecision(2) << value;
         std::string result = out.str();
-        while (!result.empty() && result.back() == '0') result.pop_back();
-        if (!result.empty() && result.back() == '.') result.pop_back();
+        while (!result.empty() && result.back() == '0')
+            result.pop_back();
+        if (!result.empty() && result.back() == '.')
+            result.pop_back();
         return result;
     }
 
@@ -93,7 +95,8 @@ private:
     {
         bool valid = false;
         const double value = number(node, key, valid);
-        if (valid && value != 0.0) out << "    " << label << " : " << format(value) << (unit.empty() ? "" : " " + unit) << "\n";
+        if (valid && value != 0.0) 
+            out << "    " << label << " : " << format(value) << (unit.empty() ? "" : " " + unit) << "\n";
     }
 
     static bool containsMiningType(const Json& node)
@@ -103,10 +106,13 @@ private:
             const std::string type = lower(text(node, "_Type_"));
             if (TextUtils::containsAny(type, { "mininglaserparams", "itemminingmodifierparams", "itemmineablerockmodifierparams", "miningfilteritemmodifierparams", "fireminingbeamparams" }))
                 return true;
-            for (auto it = node.begin(); it != node.end(); ++it) if (containsMiningType(it.value())) return true;
+            for (auto it = node.begin(); it != node.end(); ++it) if (containsMiningType(it.value()))
+                return true;
         }
         else if (node.is_array())
-            for (const auto& item : node) if (containsMiningType(item)) return true;
+            for (const auto& item : node)
+                if (containsMiningType(item))
+                    return true;
         return false;
     }
 
@@ -119,13 +125,19 @@ private:
             {
                 std::string metadata = lower(text(*attach, "Type") + " " + text(*attach, "SubType") + " " + text(*attach, "Tags"));
                 auto loc = attach->find("Localization");
-                if (loc != attach->end() && loc->is_object()) metadata += " " + lower(text(*loc, "Name") + " " + text(*loc, "Description"));
-                if (metadata.find("mining") != std::string::npos || metadata.find("mineable") != std::string::npos) return true;
+                if (loc != attach->end() && loc->is_object())
+                    metadata += " " + lower(text(*loc, "Name") + " " + text(*loc, "Description"));
+                if (metadata.find("mining") != std::string::npos || metadata.find("mineable") != std::string::npos)
+                    return true;
             }
-            for (auto it = node.begin(); it != node.end(); ++it) if (attachDefMentionsMining(it.value())) return true;
+            for (auto it = node.begin(); it != node.end(); ++it)
+                if (attachDefMentionsMining(it.value()))
+                    return true;
         }
         else if (node.is_array())
-            for (const auto& item : node) if (attachDefMentionsMining(item)) return true;
+            for (const auto& item : node)
+                if (attachDefMentionsMining(item))
+                    return true;
         return false;
     }
 
@@ -140,11 +152,14 @@ private:
     {
         if (node.is_object())
         {
-            if (lower(text(node, "_Type_")).find(token) != std::string::npos) found.push_back(&node);
-            for (auto it = node.begin(); it != node.end(); ++it) collectTypesContaining(it.value(), token, found);
+            if (lower(text(node, "_Type_")).find(token) != std::string::npos)
+                found.push_back(&node);
+            for (auto it = node.begin(); it != node.end(); ++it) 
+                collectTypesContaining(it.value(), token, found);
         }
         else if (node.is_array())
-            for (const auto& item : node) collectTypesContaining(item, token, found);
+            for (const auto& item : node) 
+                collectTypesContaining(item, token, found);
     }
 
     static std::vector<const Json*> findTyped(const Json& node, const std::string& wanted)
@@ -158,58 +173,88 @@ private:
     {
         if (node.is_object())
         {
-            if (lower(text(node, "_Type_")) == wanted) found.push_back(&node);
-            for (auto it = node.begin(); it != node.end(); ++it) collectTyped(it.value(), wanted, found);
+            if (lower(text(node, "_Type_")) == wanted)
+                found.push_back(&node);
+            for (auto it = node.begin(); it != node.end(); ++it)
+                collectTyped(it.value(), wanted, found);
         }
         else if (node.is_array())
-            for (const auto& item : node) collectTyped(item, wanted, found);
+            for (const auto& item : node) 
+                collectTyped(item, wanted, found);
     }
 
     static std::string statLabel(const std::string& key)
     {
         const std::string low = lower(key);
-        if (low == "resistancemodifier" || low == "resistance") return "Resistance du rocher";
-        if (low == "laserinstability" || low == "instability") return "Instabilite laser";
-        if (low == "optimalwindowratemodifier" || low == "optimalchargerate") return "Taux de charge optimal";
-        if (low == "optimalchargewindowmodifier" || low == "optimalchargewindowsize") return "Taille de la fenetre optimale";
-        if (low == "inertmaterialsfilter" || low == "inertmaterials" || low == "allchargerates") return "Filtration des matieres inertes";
-        if (low == "shatterdamage" || low == "shatterdamagemodifier") return "Degats de fracture";
-        if (low == "overchargerate" || low == "catastrophicchargewindowrate") return "Taux de surcharge";
-        if (low == "clusterfactor") return "Facteur de regroupement";
-        if (low == "damagemultiplier") return "Puissance laser de fracture";
-        if (low == "extractionlaserpowerscale" || low == "extractionpower") return "Puissance laser d'extraction";
-        if (low == "throttlelerpspeed") return "Vitesse d'ajustement du laser";
-        if (low == "throttleminimum") return "Puissance minimale du laser";
-        if (low == "charges") return "Charges";
-        if (low == "duration") return "Duree";
+        if (low == "resistancemodifier" || low == "resistance")
+            return "Resistance du rocher";
+        if (low == "laserinstability" || low == "instability")
+            return "Instabilite laser";
+        if (low == "optimalwindowratemodifier" || low == "optimalchargerate")
+            return "Taux de charge optimal";
+        if (low == "optimalchargewindowmodifier" || low == "optimalchargewindowsize")
+            return "Taille de la fenetre optimale";
+        if (low == "inertmaterialsfilter" || low == "inertmaterials" || low == "allchargerates")
+            return "Filtration des matieres inertes";
+        if (low == "shatterdamage" || low == "shatterdamagemodifier")
+            return "Degats de fracture";
+        if (low == "overchargerate" || low == "catastrophicchargewindowrate")
+            return "Taux de surcharge";
+        if (low == "clusterfactor")
+            return "Facteur de regroupement";
+        if (low == "damagemultiplier") 
+            return "Puissance laser de fracture";
+        if (low == "extractionlaserpowerscale" || low == "extractionpower")
+            return "Puissance laser d'extraction";
+        if (low == "throttlelerpspeed")
+            return "Vitesse d'ajustement du laser";
+        if (low == "throttleminimum") 
+            return "Puissance minimale du laser";
+        if (low == "charges")
+            return "Charges";
+        if (low == "duration") 
+            return "Duree";
         return {};
     }
 
     static bool getNestedValue(const Json& node, double& value)
     {
-        if (node.is_number()) { value = node.get<double>(); return true; }
-        if (!node.is_object()) return false;
+        if (node.is_number()) { 
+            value = node.get<double>(); 
+            return true;
+        }
+        if (!node.is_object())
+            return false;
         for (const char* key : { "value", "Value", "modifier", "Modifier" })
         {
             auto it = node.find(key);
-            if (it != node.end() && it->is_number()) { value = it->get<double>(); return true; }
-            if (it != node.end() && it->is_object() && getNestedValue(*it, value)) return true;
+            if (it != node.end() && it->is_number()) {
+                value = it->get<double>();
+                return true; 
+            }
+            if (it != node.end() && it->is_object() && getNestedValue(*it, value))
+                return true;
         }
         return false;
     }
 
     static bool isMultiplicative(const Json& node)
     {
-        if (!node.is_object()) return false;
+        if (!node.is_object())
+            return false;
         const std::string type = lower(text(node, "_Type_"));
-        if (type.find("floatmodifiermultiplicative") != std::string::npos) return true;
-        for (auto it = node.begin(); it != node.end(); ++it) if (isMultiplicative(it.value())) return true;
+        if (type.find("floatmodifiermultiplicative") != std::string::npos)
+            return true;
+        for (auto it = node.begin(); it != node.end(); ++it) 
+            if (isMultiplicative(it.value()))
+                return true;
         return false;
     }
 
     static std::string modifierText(double value, bool multiplicative)
     {
-        if (!multiplicative) return format(value);
+        if (!multiplicative)
+            return format(value);
         const double percent = (value - 1.0) * 100.0;
         return "x" + format(value) + " (" + (percent > 0.0 ? "+" : "") + format(percent) + "%)";
     }
@@ -224,7 +269,8 @@ private:
                 type.find("mining") != std::string::npos || type.find("mineable") != std::string::npos;
             for (auto it = node.begin(); it != node.end(); ++it)
             {
-                if (it.key() == "_Type_") continue;
+                if (it.key() == "_Type_")
+                    continue;
                 const std::string path = parentPath.empty() ? lower(it.key()) : parentPath + "." + lower(it.key());
                 const std::string label = statLabel(it.key());
                 if (miningContext && !label.empty())
@@ -242,7 +288,8 @@ private:
             }
         }
         else if (node.is_array())
-            for (const auto& item : node) collectMiningStats(item, parentPath, out, emitted);
+            for (const auto& item : node)
+                collectMiningStats(item, parentPath, out, emitted);
     }
 };
 

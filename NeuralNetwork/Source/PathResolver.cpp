@@ -53,14 +53,17 @@ static void extractDefaultWeights(const fs::path& weightsDir)
     }
 
     HRSRC hRes = FindResourceA(nullptr, MAKEINTRESOURCEA(IDR_SEARCH_MLP_WEIGHTS), MAKEINTRESOURCEA(10));
-    if (!hRes) return;
+    if (!hRes)
+        return;
 
     DWORD resSize = SizeofResource(nullptr, hRes);
     HGLOBAL hData = LoadResource(nullptr, hRes);
-    if (!hData) return;
+    if (!hData)
+        return;
 
     const void* pData = LockResource(hData);
-    if (!pData || resSize == 0) return;
+    if (!pData || resSize == 0)
+        return;
 
     std::ofstream outFile(outWeights, std::ios::binary | std::ios::trunc);
     if (outFile) {
@@ -126,7 +129,8 @@ fs::path PathResolver::findFromRsiLogs()
         size_t pos = line.find("StarCitizen");
         if (pos != std::string::npos) {
             size_t drivePos = line.rfind(":\\", pos);
-            if (drivePos == std::string::npos) drivePos = line.rfind(":/", pos);
+            if (drivePos == std::string::npos)
+                drivePos = line.rfind(":/", pos);
             if (drivePos != std::string::npos && drivePos >= 1) {
                 std::string candidate = line.substr(drivePos - 1, (pos - (drivePos - 1)) + 11);
                 fs::path p4k = fs::path(candidate) / "LIVE" / "Data.p4k";

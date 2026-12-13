@@ -26,12 +26,18 @@ static void CreateRenderTarget()
 {
     ID3D11Texture2D* backBuffer = nullptr;
     g_swapChain->GetBuffer(0, IID_PPV_ARGS(&backBuffer));
-    if (backBuffer) { g_device->CreateRenderTargetView(backBuffer, nullptr, &g_renderTarget); backBuffer->Release(); }
+    if (backBuffer) { 
+        g_device->CreateRenderTargetView(backBuffer, nullptr, &g_renderTarget); 
+        backBuffer->Release();
+    }
 }
 
 static void CleanupRenderTarget()
 {
-    if (g_renderTarget) { g_renderTarget->Release(); g_renderTarget = nullptr; }
+    if (g_renderTarget) { 
+        g_renderTarget->Release();
+        g_renderTarget = nullptr;
+    }
 }
 
 static bool CreateDeviceD3D(HWND window)
@@ -49,30 +55,47 @@ static bool CreateDeviceD3D(HWND window)
     const D3D_FEATURE_LEVEL levels[] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0 };
     if (D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, levels, 2, D3D11_SDK_VERSION, &desc, &g_swapChain, &g_device, &level, &g_context) != S_OK)
         return false;
-    CreateRenderTarget(); return true;
+    CreateRenderTarget();
+    return true;
 }
 
 static void CleanupDeviceD3D()
 {
     CleanupRenderTarget();
-    if (g_swapChain) { g_swapChain->Release(); g_swapChain = nullptr; }
-    if (g_context) { g_context->Release(); g_context = nullptr; }
-    if (g_device) { g_device->Release(); g_device = nullptr; }
+    if (g_swapChain) { 
+        g_swapChain->Release(); 
+        g_swapChain = nullptr; 
+    }
+    if (g_context) {
+        g_context->Release(); 
+        g_context = nullptr; 
+    }
+    if (g_device) { 
+        g_device->Release(); 
+        g_device = nullptr;
+    }
 }
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND, UINT, WPARAM, LPARAM);
 static LRESULT WINAPI WndProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
 {
-    if (ImGui_ImplWin32_WndProcHandler(window, message, wParam, lParam)) return true;
+    if (ImGui_ImplWin32_WndProcHandler(window, message, wParam, lParam)) 
+        return true;
     switch (message)
     {
     case WM_SIZE:
-        if (g_device && wParam != SIZE_MINIMIZED) { CleanupRenderTarget(); g_swapChain->ResizeBuffers(0, (UINT)LOWORD(lParam), (UINT)HIWORD(lParam), DXGI_FORMAT_UNKNOWN, 0); CreateRenderTarget(); }
+        if (g_device && wParam != SIZE_MINIMIZED) {
+            CleanupRenderTarget();
+            g_swapChain->ResizeBuffers(0, (UINT)LOWORD(lParam), (UINT)HIWORD(lParam), DXGI_FORMAT_UNKNOWN, 0);
+            CreateRenderTarget();
+        }
         return 0;
     case WM_SYSCOMMAND:
-        if ((wParam & 0xfff0) == SC_KEYMENU) return 0;
+        if ((wParam & 0xfff0) == SC_KEYMENU)
+            return 0;
         break;
-    case WM_DESTROY: PostQuitMessage(0); return 0;
+    case WM_DESTROY: PostQuitMessage(0); 
+        return 0;
     }
     return DefWindowProcW(window, message, wParam, lParam);
 }
@@ -88,7 +111,10 @@ static bool DrawResultList(const char* label, std::vector<EntityEntry>& results,
         const auto& item = results[i];
         std::string row = item.displayName + "\n" + item.filePath.filename().string();
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(12, 9));
-        if (ImGui::Selectable(row.c_str(), selection == static_cast<int>(i))) { selection = static_cast<int>(i); changed = true; }
+        if (ImGui::Selectable(row.c_str(), selection == static_cast<int>(i))) { 
+            selection = static_cast<int>(i);
+            changed = true;
+        }
         ImGui::PopStyleVar();
     }
     ImGui::EndChild();
@@ -180,7 +206,8 @@ static std::vector<CachedReportLine> PrepareReport(const std::string& report)
     while (std::getline(input, line))
     {
         std::string content = TextUtils::trimStr(line);
-        if (content.empty()) continue;
+        if (content.empty())
+            continue;
         CachedReportLine entry;
         if (content.rfind("===", 0) == 0)
         {
@@ -200,14 +227,16 @@ static std::vector<CachedReportLine> PrepareReport(const std::string& report)
             bool parsedTableRow = false;
             for (size_t p = 0; p < 3 && !parsedTableRow; ++p)
             {
-                if (content.rfind(prefixes[p], 0) != 0) continue;
+                if (content.rfind(prefixes[p], 0) != 0)
+                    continue;
                 entry.kind = kinds[p];
                 size_t start = 0;
                 while (start <= content.size() && entry.fieldCount < entry.fields.size())
                 {
                     const size_t end = content.find('|', start);
                     entry.fields[entry.fieldCount++] = content.substr(start, end == std::string::npos ? end : end - start);
-                    if (end == std::string::npos) break;
+                    if (end == std::string::npos)
+                        break;
                     start = end + 1;
                 }
                 parsedTableRow = true;
@@ -216,7 +245,10 @@ static std::vector<CachedReportLine> PrepareReport(const std::string& report)
             {
                 size_t delimiter = content.find(" : ");
                 size_t separatorLength = 3;
-                if (delimiter == std::string::npos) { delimiter = content.find(':'); separatorLength = 1; }
+                if (delimiter == std::string::npos) {
+                    delimiter = content.find(':');
+                    separatorLength = 1;
+                }
                 if (delimiter == std::string::npos)
                 {
                     entry.kind = CachedReportLine::Kind::Plain;
@@ -226,7 +258,8 @@ static std::vector<CachedReportLine> PrepareReport(const std::string& report)
                 {
                     entry.kind = CachedReportLine::Kind::Metric;
                     entry.label = TextUtils::trimStr(content.substr(0, delimiter));
-                    while (!entry.label.empty() && (entry.label.front() == '-' || entry.label.front() == '[')) entry.label.erase(entry.label.begin());
+                    while (!entry.label.empty() && (entry.label.front() == '-' || entry.label.front() == '['))
+                        entry.label.erase(entry.label.begin());
                     entry.label = TextUtils::trimStr(entry.label);
                     entry.value = TextUtils::trimStr(content.substr(delimiter + separatorLength));
                 }
@@ -304,13 +337,15 @@ static void DrawReport(const std::vector<CachedReportLine>& lines)
     bool componentVsTable = false;
     bool metricVsTable = false;
     auto endTable = [&]() {
-        if (tableOpen) { ImGui::EndTable(); tableOpen = false; }
+        if (tableOpen) { 
+            ImGui::EndTable();
+            tableOpen = false;
+        }
         componentTable = false; componentVsTable = false; metricVsTable = false;
     };
     auto beginMetricVsTable = [&]() {
         metricVsTable = true;
-        tableOpen = ImGui::BeginTable("comparison-metrics", 4,
-            ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp);
+        tableOpen = ImGui::BeginTable("comparison-metrics", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp);
         if (tableOpen)
         {
             ImGui::TableSetupColumn("Mesure", ImGuiTableColumnFlags_WidthStretch);
@@ -335,8 +370,7 @@ static void DrawReport(const std::vector<CachedReportLine>& lines)
             if (componentTable || componentVsTable || metricVsTable)
             {
                 const int columns = componentTable || componentVsTable ? 5 : 4;
-                tableOpen = ImGui::BeginTable("comparison-table", columns,
-                    ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp);
+                tableOpen = ImGui::BeginTable("comparison-table", columns, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp);
                 if (tableOpen)
                 {
                     if (metricVsTable)
@@ -370,12 +404,17 @@ static void DrawReport(const std::vector<CachedReportLine>& lines)
 
         if (line.kind == CachedReportLine::Kind::VsRow)
         {
-            if (!tableOpen) beginMetricVsTable();
-            if (!tableOpen || !metricVsTable || line.fieldCount < 5) continue;
+            if (!tableOpen)
+                beginMetricVsTable();
+            if (!tableOpen || !metricVsTable || line.fieldCount < 5)
+                continue;
             ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::TextWrapped("%s", line.fields[1].c_str());
-            ImGui::TableSetColumnIndex(1); ImGui::TextWrapped("%s", line.fields[2].c_str());
-            ImGui::TableSetColumnIndex(2); ImGui::TextWrapped("%s", line.fields[3].c_str());
+            ImGui::TableSetColumnIndex(0); 
+            ImGui::TextWrapped("%s", line.fields[1].c_str());
+            ImGui::TableSetColumnIndex(1);
+            ImGui::TextWrapped("%s", line.fields[2].c_str());
+            ImGui::TableSetColumnIndex(2); 
+            ImGui::TextWrapped("%s", line.fields[3].c_str());
             ImGui::TableSetColumnIndex(3);
             const bool equal = line.fields[4] == "Egalite";
             ImGui::TextColored(equal ? ImVec4(.50f, .78f, .65f, 1.f) : ImVec4(.95f, .72f, .38f, 1.f), "%s", line.fields[4].c_str());
@@ -384,10 +423,14 @@ static void DrawReport(const std::vector<CachedReportLine>& lines)
         if (line.kind == CachedReportLine::Kind::PortVsRow && componentVsTable && tableOpen && line.fieldCount >= 6)
         {
             ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::TextColored(ImVec4(.43f, .82f, .76f, 1.f), "%s", line.fields[1].c_str());
-            ImGui::TableSetColumnIndex(1); ImGui::TextWrapped("%s", line.fields[2].c_str());
-            ImGui::TableSetColumnIndex(2); ImGui::TextWrapped("%s", line.fields[3].c_str());
-            ImGui::TableSetColumnIndex(3); ImGui::TextWrapped("%s", line.fields[4].c_str());
+            ImGui::TableSetColumnIndex(0);
+            ImGui::TextColored(ImVec4(.43f, .82f, .76f, 1.f), "%s", line.fields[1].c_str());
+            ImGui::TableSetColumnIndex(1); 
+            ImGui::TextWrapped("%s", line.fields[2].c_str());
+            ImGui::TableSetColumnIndex(2);
+            ImGui::TextWrapped("%s", line.fields[3].c_str());
+            ImGui::TableSetColumnIndex(3);
+            ImGui::TextWrapped("%s", line.fields[4].c_str());
             ImGui::TableSetColumnIndex(4);
             const bool changed = line.fields[5] != "Identique";
             ImGui::TextColored(changed ? ImVec4(.95f, .60f, .35f, 1.f) : ImVec4(.50f, .78f, .65f, 1.f), "%s", line.fields[5].c_str());
@@ -396,18 +439,26 @@ static void DrawReport(const std::vector<CachedReportLine>& lines)
         if (line.kind == CachedReportLine::Kind::PortRow && componentTable && tableOpen && line.fieldCount >= 8)
         {
             ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::TextColored(ImVec4(.43f, .82f, .76f, 1.f), "%s", line.fields[1].c_str());
+            ImGui::TableSetColumnIndex(0);
+            ImGui::TextColored(ImVec4(.43f, .82f, .76f, 1.f), "%s", line.fields[1].c_str());
             ImGui::TableSetColumnIndex(1);
             ImGui::TextWrapped("%s", line.fields[2].empty() ? line.fields[3].c_str() : line.fields[2].c_str());
-            if (!line.fields[2].empty() && line.fields[2] != line.fields[3]) ImGui::TextDisabled("%s", line.fields[3].c_str());
-            ImGui::TableSetColumnIndex(2); ImGui::TextColored(ImVec4(.94f, .72f, .38f, 1.f), "%s", line.fields[4].c_str());
+            if (!line.fields[2].empty() && line.fields[2] != line.fields[3]) 
+                ImGui::TextDisabled("%s", line.fields[3].c_str());
+            ImGui::TableSetColumnIndex(2);
+            ImGui::TextColored(ImVec4(.94f, .72f, .38f, 1.f), "%s", line.fields[4].c_str());
             ImGui::TableSetColumnIndex(3);
-            if (line.fields[5].find("Aucun equipement de serie") == 0) ImGui::TextDisabled("%s", line.fields[5].c_str());
-            else ImGui::TextWrapped("%s", line.fields[5].c_str());
+            if (line.fields[5].find("Aucun equipement de serie") == 0)
+                ImGui::TextDisabled("%s", line.fields[5].c_str());
+            else 
+                ImGui::TextWrapped("%s", line.fields[5].c_str());
             ImGui::TableSetColumnIndex(4);
-            if (line.fields[7].empty()) ImGui::TextWrapped("%s", line.fields[6].empty() ? "—" : line.fields[6].c_str());
-            else if (line.fields[6].empty()) ImGui::TextWrapped("Tags : %s", line.fields[7].c_str());
-            else ImGui::TextWrapped("%s\nTags : %s", line.fields[6].c_str(), line.fields[7].c_str());
+            if (line.fields[7].empty()) 
+                ImGui::TextWrapped("%s", line.fields[6].empty() ? "—" : line.fields[6].c_str());
+            else if (line.fields[6].empty()) 
+                ImGui::TextWrapped("Tags : %s", line.fields[7].c_str());
+            else 
+                ImGui::TextWrapped("%s\nTags : %s", line.fields[6].c_str(), line.fields[7].c_str());
             continue;
         }
         if (line.kind == CachedReportLine::Kind::Metric)
@@ -425,8 +476,10 @@ static void DrawReport(const std::vector<CachedReportLine>& lines)
             if (tableOpen)
             {
                 ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex(0); ImGui::TextColored(ImVec4(.62f, .72f, .82f, 1.f), "%s", line.label.c_str());
-                ImGui::TableSetColumnIndex(1); ImGui::TextWrapped("%s", line.value.c_str());
+                ImGui::TableSetColumnIndex(0);
+                ImGui::TextColored(ImVec4(.62f, .72f, .82f, 1.f), "%s", line.label.c_str());
+                ImGui::TableSetColumnIndex(1);
+                ImGui::TextWrapped("%s", line.value.c_str());
                 continue;
             }
         }
@@ -440,13 +493,17 @@ static void DrawAssistantTurn(AppState& state, SearchSession& session, ChatTurn&
 {
     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(.065f, .082f, .112f, 1.f));
     ImGui::BeginChild("assistant-message", ImVec2(std::min(1040.0f, ImGui::GetContentRegionAvail().x), 0), true, ImGuiWindowFlags_AlwaysAutoResize);
-    ImGui::TextColored(ImVec4(.90f, .65f, .30f, 1.f), "ATLAS"); ImGui::SameLine(); ImGui::TextDisabled("FICHE DE DONNEES");
+    ImGui::TextColored(ImVec4(.90f, .65f, .30f, 1.f), "ATLAS");
+    ImGui::SameLine(); ImGui::TextDisabled("FICHE DE DONNEES");
     ImGui::Separator();
     if (active && !taskPending && session.comparison)
     {
         bool changed = DrawCandidatePicker("CIBLE A", session.leftResults, session.selectedLeft);
         changed |= DrawCandidatePicker("CIBLE B", session.rightResults, session.selectedRight);
-        if (changed) { StartReportTask(task, state, session); taskPending = true; }
+        if (changed) { 
+            StartReportTask(task, state, session);
+            taskPending = true; 
+        }
         if (!session.leftResults.empty() && !session.rightResults.empty())
         {
             ImGui::Spacing();
@@ -475,12 +532,14 @@ static void DrawAssistantTurn(AppState& state, SearchSession& session, ChatTurn&
         ImGui::Separator();
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(.10f, .40f, .34f, 1.f));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(.12f, .52f, .42f, 1.f));
-        if (ImGui::SmallButton("Utile  +")) TrainFeedback(session, state, true);
+        if (ImGui::SmallButton("Utile  +"))
+            TrainFeedback(session, state, true);
         ImGui::PopStyleColor(2);
         ImGui::SameLine();
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(.36f, .17f, .20f, 1.f));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(.50f, .21f, .25f, 1.f));
-        if (ImGui::SmallButton("A corriger  -")) TrainFeedback(session, state, false);
+        if (ImGui::SmallButton("A corriger  -")) 
+            TrainFeedback(session, state, false);
         ImGui::PopStyleColor(2);
     }
     ImGui::EndChild();
@@ -488,9 +547,7 @@ static void DrawAssistantTurn(AppState& state, SearchSession& session, ChatTurn&
     ImGui::Spacing(); ImGui::Spacing();
 }
 
-static void DrawInterface(AppState& state, SearchSession& session, std::vector<ChatTurn>& history,
-    std::array<char, 512>& query, bool& scrollToBottom,
-    std::future<SearchTaskResult>& task, bool& taskPending)
+static void DrawInterface(AppState& state, SearchSession& session, std::vector<ChatTurn>& history, std::array<char, 512>& query, bool& scrollToBottom, std::future<SearchTaskResult>& task, bool& taskPending)
 {
     if (taskPending && task.valid() && task.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready)
     {
@@ -523,7 +580,8 @@ static void DrawInterface(AppState& state, SearchSession& session, std::vector<C
     ImGui::Begin("Star Citizen Data Analyzer", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
 
     ImGui::TextColored(ImVec4(.31f, .88f, .79f, 1.f), "SC"); ImGui::SameLine();
-    ImGui::Text("STAR CITIZEN"); ImGui::SameLine(); ImGui::TextDisabled("SHIP DATA COMPANION");
+    ImGui::Text("STAR CITIZEN"); ImGui::SameLine();
+    ImGui::TextDisabled("SHIP DATA COMPANION");
     ImGui::SameLine(ImGui::GetWindowWidth() - 230.0f);
     if (state.ready)
         ImGui::TextColored(ImVec4(.40f, .84f, .69f, 1.f), "%s DONNEES", std::to_string(state.catalog.entries.size()).c_str());
@@ -604,11 +662,18 @@ int RunGuiApp(HINSTANCE instance, int showCmd)
     WNDCLASSEXW wc{ sizeof(wc), CS_CLASSDC, WndProc, 0, 0, instance, nullptr, nullptr, nullptr, nullptr, L"SCDataAnalyzer", nullptr };
     RegisterClassExW(&wc);
     HWND window = CreateWindowW(wc.lpszClassName, L"Star Citizen Data Analyzer", WS_OVERLAPPEDWINDOW, 100, 100, 1180, 820, nullptr, nullptr, wc.hInstance, nullptr);
-    if (!CreateDeviceD3D(window)) { CleanupDeviceD3D(); UnregisterClassW(wc.lpszClassName, wc.hInstance); return 1; }
-    ShowWindow(window, showCmd); UpdateWindow(window);
-    IMGUI_CHECKVERSION(); ImGui::CreateContext();
+    if (!CreateDeviceD3D(window)) {
+        CleanupDeviceD3D();
+        UnregisterClassW(wc.lpszClassName, wc.hInstance);
+        return 1;
+    }
+    ShowWindow(window, showCmd);
+    UpdateWindow(window);
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
     SetModernStyle();
-    ImGui_ImplWin32_Init(window); ImGui_ImplDX11_Init(g_device, g_context);
+    ImGui_ImplWin32_Init(window);
+    ImGui_ImplDX11_Init(g_device, g_context);
 
     AppState state;
     std::thread loader([&state]() { InitializeApp(state); });
@@ -623,22 +688,39 @@ int RunGuiApp(HINSTANCE instance, int showCmd)
     while (running)
     {
         MSG message;
-        while (PeekMessage(&message, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&message); DispatchMessage(&message); if (message.message == WM_QUIT) running = false; }
-        if (!running) break;
-        ImGui_ImplDX11_NewFrame(); ImGui_ImplWin32_NewFrame(); ImGui::NewFrame();
+        while (PeekMessage(&message, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&message);
+            DispatchMessage(&message);
+            if (message.message == WM_QUIT)
+                running = false;
+        }
+        if (!running) 
+            break;
+        ImGui_ImplDX11_NewFrame();
+        ImGui_ImplWin32_NewFrame();
+        ImGui::NewFrame();
         DrawInterface(state, session, history, query, scrollToBottom, task, taskPending);
         ImGui::Render();
         const float clear[4] = { .035f, .045f, .065f, 1.0f };
-        g_context->OMSetRenderTargets(1, &g_renderTarget, nullptr); g_context->ClearRenderTargetView(g_renderTarget, clear);
-        ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData()); g_swapChain->Present(1, 0);
+        g_context->OMSetRenderTargets(1, &g_renderTarget, nullptr);
+        g_context->ClearRenderTargetView(g_renderTarget, clear);
+        ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+        g_swapChain->Present(1, 0);
     }
-    if (loader.joinable()) loader.join();
+    if (loader.joinable())
+        loader.join();
     if (task.valid())
     {
-        try { task.wait(); (void)task.get(); }
+        try { task.wait();
+        (void)task.get();
+        }
         catch (...) { }
     }
-    ImGui_ImplDX11_Shutdown(); ImGui_ImplWin32_Shutdown(); ImGui::DestroyContext();
-    CleanupDeviceD3D(); DestroyWindow(window); UnregisterClassW(wc.lpszClassName, wc.hInstance);
+    ImGui_ImplDX11_Shutdown();
+    ImGui_ImplWin32_Shutdown();
+    ImGui::DestroyContext();
+    CleanupDeviceD3D();
+    DestroyWindow(window);
+    UnregisterClassW(wc.lpszClassName, wc.hInstance);
     return 0;
 }

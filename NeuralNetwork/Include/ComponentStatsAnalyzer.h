@@ -23,14 +23,18 @@ public:
     static std::string buildReport(const Json& root)
     {
         std::string family = detectFamily(root);
-        if (family.empty()) return {};
+        if (family.empty()) 
+            return {};
         std::ostringstream out;
         out << "\n=== " << familyHeader(family) << " ===\n";
         std::set<std::string> emitted;
         appendFamilyMetrics(root, family, out, emitted);
-        if (family == "shield") appendShieldTypes(root, out, emitted);
-        if (family == "radar") appendRadarBands(root, out, emitted);
-        if (emitted.empty()) return {};
+        if (family == "shield") 
+            appendShieldTypes(root, out, emitted);
+        if (family == "radar") 
+            appendRadarBands(root, out, emitted);
+        if (emitted.empty())
+            return {};
         return out.str();
     }
 
@@ -52,8 +56,10 @@ private:
         std::ostringstream out;
         out << std::fixed << std::setprecision(2) << value;
         std::string result = out.str();
-        while (!result.empty() && result.back() == '0') result.pop_back();
-        if (!result.empty() && result.back() == '.') result.pop_back();
+        while (!result.empty() && result.back() == '0')
+            result.pop_back();
+        if (!result.empty() && result.back() == '.')
+            result.pop_back();
         return result;
     }
     static std::string detectFamily(const Json& root)
@@ -65,27 +71,40 @@ private:
             { "jumpdrive", "jump" }
         };
         for (const auto& match : types)
-            if (containsType(root, match.first)) return match.second;
+            if (containsType(root, match.first)) 
+                return match.second;
 
         std::string attachType = findAttachType(root);
-        if (attachType.find("shield") != std::string::npos) return "shield";
-        if (attachType.find("cooler") != std::string::npos) return "cooler";
-        if (attachType.find("quantumdrive") != std::string::npos) return "quantum";
-        if (attachType.find("radar") != std::string::npos) return "radar";
-        if (attachType.find("jumpdrive") != std::string::npos) return "jump";
-        if (attachType.find("powerplant") != std::string::npos) return "power";
-        if (attachType.find("fueltank") != std::string::npos) return "fuel";
+        if (attachType.find("shield") != std::string::npos)
+            return "shield";
+        if (attachType.find("cooler") != std::string::npos)
+            return "cooler";
+        if (attachType.find("quantumdrive") != std::string::npos)
+            return "quantum";
+        if (attachType.find("radar") != std::string::npos)
+            return "radar";
+        if (attachType.find("jumpdrive") != std::string::npos)
+            return "jump";
+        if (attachType.find("powerplant") != std::string::npos)
+            return "power";
+        if (attachType.find("fueltank") != std::string::npos)
+            return "fuel";
         return {};
     }
     static bool containsType(const Json& node, const std::string& value)
     {
         if (node.is_object())
         {
-            if (lower(text(node, "_Type_")).find(value) != std::string::npos) return true;
-            for (auto it = node.begin(); it != node.end(); ++it) if (containsType(it.value(), value)) return true;
+            if (lower(text(node, "_Type_")).find(value) != std::string::npos)
+                return true;
+            for (auto it = node.begin(); it != node.end(); ++it) 
+                if (containsType(it.value(), value)) 
+                    return true;
         }
         else if (node.is_array())
-            for (const auto& item : node) if (containsType(item, value)) return true;
+            for (const auto& item : node) 
+                if (containsType(item, value))
+                    return true;
         return false;
     }
     static std::string findAttachType(const Json& node)
@@ -98,27 +117,37 @@ private:
             for (auto it = node.begin(); it != node.end(); ++it)
             {
                 std::string found = findAttachType(it.value());
-                if (!found.empty()) return found;
+                if (!found.empty()) 
+                    return found;
             }
         }
         else if (node.is_array())
             for (const auto& item : node)
             {
                 std::string found = findAttachType(item);
-                if (!found.empty()) return found;
+                if (!found.empty())
+                    return found;
             }
         return {};
     }
     static const char* familyHeader(const std::string& family)
     {
-        if (family == "shield") return "GENERATEUR DE BOUCLIER";
-        if (family == "cooler") return "REFROIDISSEMENT";
-        if (family == "power") return "CENTRALE ELECTRIQUE";
-        if (family == "quantum") return "PROPULSION QUANTIQUE";
-        if (family == "radar") return "RADAR / CAPTEUR";
-        if (family == "qed") return "INTERDICTION QUANTIQUE";
-        if (family == "emp") return "GENERATEUR EMP";
-        if (family == "jump") return "PROPULSION DE SAUT";
+        if (family == "shield")
+            return "GENERATEUR DE BOUCLIER";
+        if (family == "cooler")
+            return "REFROIDISSEMENT";
+        if (family == "power")
+            return "CENTRALE ELECTRIQUE";
+        if (family == "quantum")
+            return "PROPULSION QUANTIQUE";
+        if (family == "radar")
+            return "RADAR / CAPTEUR";
+        if (family == "qed")
+            return "INTERDICTION QUANTIQUE";
+        if (family == "emp") 
+            return "GENERATEUR EMP";
+        if (family == "jump")
+            return "PROPULSION DE SAUT";
         return "COMPOSANT";
     }
     static std::vector<Metric> metricsFor(const std::string& family)
@@ -181,16 +210,18 @@ private:
             {
                 bool has = false;
                 const double value = number(node, metric.key, has);
-                if (!has || value == 0.0) continue;
+                if (!has || value == 0.0)
+                    continue;
                 const std::string label = metric.label;
-                const double displayedValue = family == "quantum" && std::string(metric.key) == "quantumFuelRequirement"
-                    ? value / 1000000.0 : value;
+                const double displayedValue = family == "quantum" && std::string(metric.key) == "quantumFuelRequirement" ? value / 1000000.0 : value;
                 const std::string unique = label + "|" + format(displayedValue);
                 if (emitted.insert(unique).second)
                 {
                     std::string display = format(displayedValue);
-                    if (std::string(metric.unit) == "%") display = format(displayedValue * 100.0) + "%";
-                    else if (*metric.unit) display += " " + std::string(metric.unit);
+                    if (std::string(metric.unit) == "%")
+                        display = format(displayedValue * 100.0) + "%";
+                    else if (*metric.unit)
+                        display += " " + std::string(metric.unit);
                     out << "  " << label << " : " << display << "\n";
                 }
             }
@@ -198,7 +229,8 @@ private:
                 appendFamilyMetrics(it.value(), family, out, emitted);
         }
         else if (node.is_array())
-            for (const auto& item : node) appendFamilyMetrics(item, family, out, emitted);
+            for (const auto& item : node)
+                appendFamilyMetrics(item, family, out, emitted);
     }
     static void appendShieldTypes(const Json& node, std::ostringstream& out, std::set<std::string>& emitted)
     {
@@ -207,29 +239,35 @@ private:
             for (const char* key : { "ShieldResistance", "ShieldAbsorption" })
             {
                 auto entries = node.find(key);
-                if (entries == node.end() || !entries->is_array()) continue;
+                if (entries == node.end() || !entries->is_array())
+                    continue;
                 static const char* labels[] = { "Physique", "Energie", "Distorsion", "Thermique", "Biochimique", "Etourdissement" };
                 size_t index = 0;
                 for (const auto& entry : *entries)
                 {
-                    if (index >= 6) break;
+                    if (index >= 6)
+                        break;
                     bool hasMin = false, hasMax = false;
                     const double minValue = number(entry, "Min", hasMin), maxValue = number(entry, "Max", hasMax);
                     if (hasMin || hasMax)
                     {
                         const std::string label = std::string(key) == "ShieldResistance" ? "Resistance " + std::string(labels[index]) : "Absorption " + std::string(labels[index]);
                         std::string values = hasMin ? format(minValue) : "N/D";
-                        if (hasMax && (!hasMin || std::abs(maxValue - minValue) > 0.0001)) values += " a " + format(maxValue);
+                        if (hasMax && (!hasMin || std::abs(maxValue - minValue) > 0.0001))
+                            values += " a " + format(maxValue);
                         const std::string unique = label + "|" + values;
-                        if (emitted.insert(unique).second) out << "  " << label << " : " << values << "\n";
+                        if (emitted.insert(unique).second)
+                            out << "  " << label << " : " << values << "\n";
                     }
                     ++index;
                 }
             }
-            for (auto it = node.begin(); it != node.end(); ++it) appendShieldTypes(it.value(), out, emitted);
+            for (auto it = node.begin(); it != node.end(); ++it) 
+                appendShieldTypes(it.value(), out, emitted);
         }
         else if (node.is_array())
-            for (const auto& item : node) appendShieldTypes(item, out, emitted);
+            for (const auto& item : node)
+                appendShieldTypes(item, out, emitted);
     }
 
     static void appendRadarBands(const Json& node, std::ostringstream& out, std::set<std::string>& emitted)
@@ -243,7 +281,8 @@ private:
                 size_t index = 0;
                 for (const auto& band : *detection)
                 {
-                    if (index >= sizeof(labels) / sizeof(labels[0])) break;
+                    if (index >= sizeof(labels) / sizeof(labels[0]))
+                        break;
                     const std::string suffix = " " + std::string(labels[index]);
                     for (const auto& metric : std::vector<std::pair<std::string, std::string>>{
                         { "sensitivity", "Sensibilite" }, { "groundSensitivity", "Sensibilite au sol" }, { "piercing", "Penetration du signal" } })
@@ -258,7 +297,8 @@ private:
                         { "permitPassiveDetection", "Detection passive" }, { "permitActiveDetection", "Detection active" } })
                     {
                         auto value = band.find(flag.first);
-                        if (value == band.end() || !value->is_boolean()) continue;
+                        if (value == band.end() || !value->is_boolean())
+                            continue;
                         const std::string unique = flag.second + suffix + "|" + (value->get<bool>() ? "oui" : "non");
                         if (emitted.insert(unique).second)
                             out << "  " << flag.second << suffix << " : " << (value->get<bool>() ? "oui" : "non") << "\n";
@@ -266,10 +306,12 @@ private:
                     ++index;
                 }
             }
-            for (auto it = node.begin(); it != node.end(); ++it) appendRadarBands(it.value(), out, emitted);
+            for (auto it = node.begin(); it != node.end(); ++it) 
+                appendRadarBands(it.value(), out, emitted);
         }
         else if (node.is_array())
-            for (const auto& item : node) appendRadarBands(item, out, emitted);
+            for (const auto& item : node)
+                appendRadarBands(item, out, emitted);
     }
 };
 

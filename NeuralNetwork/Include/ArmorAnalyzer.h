@@ -140,8 +140,15 @@ public:
         {
             scu += p.microScu;
             hp += p.health;
-            if (p.hasTemp) { minT = std::min(minT, p.tempMin); maxT = std::max(maxT, p.tempMax); hasT = true; }
-            for (const auto& kv : p.damageMultipliers) { sumMult[kv.first] += kv.second; countMult[kv.first] += 1; }
+            if (p.hasTemp) {
+                minT = std::min(minT, p.tempMin);
+                maxT = std::max(maxT, p.tempMax);
+                hasT = true;
+            }
+            for (const auto& kv : p.damageMultipliers) { 
+                sumMult[kv.first] += kv.second;
+                countMult[kv.first] += 1;
+            }
         }
         for (const auto& kv : sumMult)
             outRed[kv.first] = (1.0 - (kv.second / countMult[kv.first])) * 100.0;
@@ -208,11 +215,20 @@ private:
                 typeName = typeName.substr(0, resPos);
             data.damageMultipliers[typeName] = val;
         }
-        else if (lowKey == "minresistance") { data.tempMin = val; data.hasTemp = true; }
-        else if (lowKey == "maxresistance") { data.tempMax = val; data.hasTemp = true; }
-        else if (lowKey == "microscu" && val > 0.0) data.microScu += val;
-        else if (lowKey == "scu" && val > 0.0) data.microScu += val * 1000000.0;
-        else if ((lowKey == "health" || lowKey == "damagemax") && val > 1.0 && data.health == 0.0) data.health = val;
+        else if (lowKey == "minresistance") { 
+            data.tempMin = val;
+            data.hasTemp = true;
+        }
+        else if (lowKey == "maxresistance") {
+            data.tempMax = val;
+            data.hasTemp = true; 
+        }
+        else if (lowKey == "microscu" && val > 0.0)
+            data.microScu += val;
+        else if (lowKey == "scu" && val > 0.0)
+            data.microScu += val * 1000000.0;
+        else if ((lowKey == "health" || lowKey == "damagemax") && val > 1.0 && data.health == 0.0)
+            data.health = val;
     }
 
     static std::string formatSignedPercent(double fraction)

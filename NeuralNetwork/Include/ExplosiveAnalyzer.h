@@ -19,7 +19,8 @@ public:
         const auto missiles = findTypesContaining(root, "scitemmissileparams");
         const auto bombs = findTypesContaining(root, "scitembombparams");
         const auto explosions = findTypesContaining(root, "striggerabledevicesbehaviorexplosionparams");
-        if (missiles.empty() && bombs.empty() && explosions.empty()) return {};
+        if (missiles.empty() && bombs.empty() && explosions.empty())
+            return {};
 
         std::ostringstream out;
         out << "\n=== EXPLOSIFS / MISSILES ===\n";
@@ -47,8 +48,10 @@ private:
         std::ostringstream out;
         out << std::fixed << std::setprecision(2) << value;
         std::string s = out.str();
-        while (!s.empty() && s.back() == '0') s.pop_back();
-        if (!s.empty() && s.back() == '.') s.pop_back();
+        while (!s.empty() && s.back() == '0') 
+            s.pop_back();
+        if (!s.empty() && s.back() == '.') 
+            s.pop_back();
         return s;
     }
     static void appendNumber(std::ostringstream& out, const Json& node, const std::string& key,
@@ -56,7 +59,8 @@ private:
     {
         bool has = false;
         const double value = number(node, key, has);
-        if (has && value != 0.0) out << "    " << label << " : " << format(value) << (unit.empty() ? "" : " " + unit) << "\n";
+        if (has && value != 0.0) 
+            out << "    " << label << " : " << format(value) << (unit.empty() ? "" : " " + unit) << "\n";
     }
     static std::vector<const Json*> findTypesContaining(const Json& node, const std::string& token)
     {
@@ -68,24 +72,30 @@ private:
     {
         if (node.is_object())
         {
-            if (lower(text(node, "_Type_")).find(token) != std::string::npos) found.push_back(&node);
-            for (auto it = node.begin(); it != node.end(); ++it) collectTypesContaining(it.value(), token, found);
+            if (lower(text(node, "_Type_")).find(token) != std::string::npos)
+                found.push_back(&node);
+            for (auto it = node.begin(); it != node.end(); ++it)
+                collectTypesContaining(it.value(), token, found);
         }
         else if (node.is_array())
-            for (const auto& item : node) collectTypesContaining(item, token, found);
+            for (const auto& item : node)
+                collectTypesContaining(item, token, found);
     }
     static const Json* findObjectContainingKey(const Json& node, const std::string& key)
     {
         if (node.is_object())
         {
             auto value = node.find(key);
-            if (value != node.end() && value->is_object()) return &*value;
+            if (value != node.end() && value->is_object())
+                return &*value;
             for (auto it = node.begin(); it != node.end(); ++it)
-                if (const auto* found = findObjectContainingKey(it.value(), key)) return found;
+                if (const auto* found = findObjectContainingKey(it.value(), key))
+                    return found;
         }
         else if (node.is_array())
             for (const auto& item : node)
-                if (const auto* found = findObjectContainingKey(item, key)) return found;
+                if (const auto* found = findObjectContainingKey(item, key))
+                    return found;
         return nullptr;
     }
     static double findNumber(const Json& node, const std::string& key, bool& found)
@@ -93,12 +103,18 @@ private:
         if (node.is_object())
         {
             auto value = node.find(key);
-            if (value != node.end() && value->is_number()) { found = true; return value->get<double>(); }
+            if (value != node.end() && value->is_number()) { 
+                found = true;
+                return value->get<double>();
+            }
             for (auto it = node.begin(); it != node.end(); ++it)
             {
                 bool nested = false;
                 const double result = findNumber(it.value(), key, nested);
-                if (nested) { found = true; return result; }
+                if (nested) {
+                    found = true;
+                    return result;
+                }
             }
         }
         else if (node.is_array())
@@ -106,7 +122,10 @@ private:
             {
                 bool nested = false;
                 const double result = findNumber(item, key, nested);
-                if (nested) { found = true; return result; }
+                if (nested) {
+                    found = true;
+                    return result;
+                }
             }
         return 0.0;
     }
@@ -122,8 +141,12 @@ private:
         {
             bool found = false;
             const double value = findNumber(node, type.first, found);
-            if (!found || value <= 0.0) continue;
-            if (!header) { out << "    Degats par type :\n"; header = true; }
+            if (!found || value <= 0.0)
+                continue;
+            if (!header) { 
+                out << "    Degats par type :\n";
+                header = true;
+            }
             out << "      " << type.second << " : " << format(value) << "\n";
         }
     }
@@ -141,7 +164,8 @@ private:
             if (targeting)
             {
                 const std::string signal = text(*targeting, "trackingSignalType");
-                if (!signal.empty()) out << "    Type de guidage : " << signal << "\n";
+                if (!signal.empty()) 
+                    out << "    Type de guidage : " << signal << "\n";
                 appendNumber(out, *targeting, "trackingSignalMin", "Signal min pour verrouillage", "");
                 appendNumber(out, *targeting, "minRatioForLock", "Ratio min de verrouillage", "");
                 appendNumber(out, *targeting, "lockIncreaseRate", "Vitesse de verrouillage", "");
@@ -190,7 +214,8 @@ private:
         {
             const Json& explosion = *explosions[i];
             const Json* blast = findObjectContainingKey(explosion, "explosionParams");
-            if (!blast) continue;
+            if (!blast) 
+                continue;
             out << "  Explosif" << (explosions.size() > 1 ? " " + std::to_string(i + 1) : "") << ":\n";
             appendNumber(out, explosion, "detonationDelay", "Delai de detonation", "s");
             appendNumber(out, explosion, "countdown", "Compte a rebours", "s");

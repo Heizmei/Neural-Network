@@ -205,7 +205,8 @@ private:
         while (std::getline(lines, line))
         {
             const std::string content = TextUtils::trimStr(line);
-            if (content.empty()) continue;
+            if (content.empty())
+                continue;
             if (content.rfind("===", 0) == 0)
             {
                 section = content;
@@ -244,8 +245,10 @@ private:
             const std::string textA = va == left.end() ? "N/D" : va->second;
             const std::string textB = vb == right.end() ? "N/D" : vb->second;
             std::string difference = "Valeurs differentes";
-            if (va == left.end() || vb == right.end()) difference = "Present sur une seule cible";
-            else if (textA == textB) difference = "Identique";
+            if (va == left.end() || vb == right.end()) 
+                difference = "Present sur une seule cible";
+            else if (textA == textB) 
+                difference = "Identique";
             else
             {
                 std::istringstream parseA(textA), parseB(textB);
@@ -258,14 +261,14 @@ private:
                     {
                         const double delta = numberB - numberA;
                         difference = std::abs(delta) < 0.005 ? "Identique" :
-                            ((delta > 0.0 ? "+" : "") + JsonExtractionCore::formatNumber(delta) +
-                                (unitA.empty() ? "" : " " + unitA));
+                            ((delta > 0.0 ? "+" : "") + JsonExtractionCore::formatNumber(delta) + (unitA.empty() ? "" : " " + unitA));
                     }
                 }
             }
             out += comparisonRow(key, textA, textB, difference);
         }
-        if (keys.empty()) out += "  Aucune statistique comparable n'a ete extraite.\n";
+        if (keys.empty()) 
+            out += "  Aucune statistique comparable n'a ete extraite.\n";
         return out;
     }
 
@@ -332,20 +335,32 @@ private:
                 if (ctx.fireRate > 0.0)
                     r += "  [Arme] DPS theorique : " + JsonExtractionCore::formatNumber(shot * (ctx.fireRate / 60.0)) + "\n";
             }
-            if (ctx.fireRate > 0.0) r += "  [Arme] Cadence de tir : " + JsonExtractionCore::formatNumber(ctx.fireRate) + " RPM\n";
-            if (ctx.magazineCapacity > 0.0) r += "  [Arme] Chargeur : " + JsonExtractionCore::formatNumber(ctx.magazineCapacity) + " munitions\n";
-            if (ctx.projectileSpeed > 0.0) r += "  [Arme] Velocite : " + JsonExtractionCore::formatNumber(ctx.projectileSpeed) + " m/s\n";
-            if (ctx.projectileSpeed > 0.0 && ctx.projectileLifetime > 0.0) r += "  [Arme] Portee maximale : " + JsonExtractionCore::formatNumber(ctx.projectileSpeed * ctx.projectileLifetime) + " m\n";
-            if (ctx.spreadMin > 0.0 || ctx.spreadMax > 0.0) r += "  [Arme] Dispersion : " + JsonExtractionCore::formatNumber(ctx.spreadMin) + " a " + JsonExtractionCore::formatNumber(ctx.spreadMax) + " deg\n";
+            if (ctx.fireRate > 0.0) 
+                r += "  [Arme] Cadence de tir : " + JsonExtractionCore::formatNumber(ctx.fireRate) + " RPM\n";
+            if (ctx.magazineCapacity > 0.0)
+                r += "  [Arme] Chargeur : " + JsonExtractionCore::formatNumber(ctx.magazineCapacity) + " munitions\n";
+            if (ctx.projectileSpeed > 0.0) 
+                r += "  [Arme] Velocite : " + JsonExtractionCore::formatNumber(ctx.projectileSpeed) + " m/s\n";
+            if (ctx.projectileSpeed > 0.0 && ctx.projectileLifetime > 0.0)
+                r += "  [Arme] Portee maximale : " + JsonExtractionCore::formatNumber(ctx.projectileSpeed * ctx.projectileLifetime) + " m\n";
+            if (ctx.spreadMin > 0.0 || ctx.spreadMax > 0.0)
+                r += "  [Arme] Dispersion : " + JsonExtractionCore::formatNumber(ctx.spreadMin) + " a " + JsonExtractionCore::formatNumber(ctx.spreadMax) + " deg\n";
         }
         bool hasToolData = ctx.tractorMaxMass > 0.0 || ctx.tractorForce > 0.0 || ctx.tractorMaxDist > 0.0 || ctx.miningMaxPower > 0.0 || ctx.miningMaxRange > 0.0 || !ctx.toolModifierLines.empty();
-        if (hasToolData) r += "\n=== OUTILS ===\n";
-        if (ctx.tractorMaxMass > 0.0) r += "  Tracteur : charge max " + JsonExtractionCore::formatNumber(ctx.tractorMaxMass) + " kg\n";
-        if (ctx.tractorForce > 0.0) r += "  Tracteur : force " + JsonExtractionCore::formatNumber(ctx.tractorForce) + " N\n";
-        if (ctx.tractorMaxDist > 0.0) r += "  Tracteur : portee " + JsonExtractionCore::formatNumber(ctx.tractorMinDist) + " a " + JsonExtractionCore::formatNumber(ctx.tractorMaxDist) + " m\n";
-        if (ctx.miningMaxPower > 0.0) r += "  Minage : puissance laser " + JsonExtractionCore::formatNumber(ctx.miningMinPower) + " a " + JsonExtractionCore::formatNumber(ctx.miningMaxPower) + "\n";
-        if (ctx.miningMaxRange > 0.0) r += "  Minage : portee optimale " + JsonExtractionCore::formatNumber(ctx.miningOptRange) + " m, max " + JsonExtractionCore::formatNumber(ctx.miningMaxRange) + " m\n";
-        for (const auto& mod : ctx.toolModifierLines) r += mod + "\n";
+        if (hasToolData) 
+            r += "\n=== OUTILS ===\n";
+        if (ctx.tractorMaxMass > 0.0) 
+            r += "  Tracteur : charge max " + JsonExtractionCore::formatNumber(ctx.tractorMaxMass) + " kg\n";
+        if (ctx.tractorForce > 0.0)
+            r += "  Tracteur : force " + JsonExtractionCore::formatNumber(ctx.tractorForce) + " N\n";
+        if (ctx.tractorMaxDist > 0.0)
+            r += "  Tracteur : portee " + JsonExtractionCore::formatNumber(ctx.tractorMinDist) + " a " + JsonExtractionCore::formatNumber(ctx.tractorMaxDist) + " m\n";
+        if (ctx.miningMaxPower > 0.0) 
+            r += "  Minage : puissance laser " + JsonExtractionCore::formatNumber(ctx.miningMinPower) + " a " + JsonExtractionCore::formatNumber(ctx.miningMaxPower) + "\n";
+        if (ctx.miningMaxRange > 0.0) 
+            r += "  Minage : portee optimale " + JsonExtractionCore::formatNumber(ctx.miningOptRange) + " m, max " + JsonExtractionCore::formatNumber(ctx.miningMaxRange) + " m\n";
+        for (const auto& mod : ctx.toolModifierLines)
+            r += mod + "\n";
 
         if (intent.wantSurvival)
         {
@@ -361,25 +376,36 @@ private:
                 if (sorted.size() > 15)
                     r += "    ... " + std::to_string(sorted.size() - 15) + " autres sections\n";
             }
-            if (ctx.maxShieldHp > 0.0) r += "  Boucliers : " + JsonExtractionCore::formatNumber(ctx.maxShieldHp) + " HP (regeneration " + JsonExtractionCore::formatNumber(ctx.maxShieldRegen) + " HP/s)\n";
-            if (ctx.hullParts.empty() && ctx.itemHealth > 0.0) r += "  Points de vie : " + JsonExtractionCore::formatNumber(ctx.itemHealth) + " HP\n";
+            if (ctx.maxShieldHp > 0.0)
+                r += "  Boucliers : " + JsonExtractionCore::formatNumber(ctx.maxShieldHp) + " HP (regeneration " + JsonExtractionCore::formatNumber(ctx.maxShieldRegen) + " HP/s)\n";
+            if (ctx.hullParts.empty() && ctx.itemHealth > 0.0)
+                r += "  Points de vie : " + JsonExtractionCore::formatNumber(ctx.itemHealth) + " HP\n";
         }
         if (intent.wantMobility)
         {
-            if (ctx.scmSpeed > 0.0 || ctx.maxBoostSpeed > 15.0 || ctx.quantumSpeed > 0.0) r += "\n=== MOBILITE ===\n";
-            if (ctx.scmSpeed > 0.0 || ctx.maxBoostSpeed > 15.0) r += "  Vol atmospherique : SCM " + JsonExtractionCore::formatNumber(ctx.scmSpeed) + " m/s, maximum " + JsonExtractionCore::formatNumber(ctx.maxBoostSpeed) + " m/s\n";
-            if (ctx.quantumSpeed > 0.0) r += "  Quantum : " + JsonExtractionCore::formatNumber(ctx.quantumSpeed) + " m/s\n";
+            if (ctx.scmSpeed > 0.0 || ctx.maxBoostSpeed > 15.0 || ctx.quantumSpeed > 0.0)
+                r += "\n=== MOBILITE ===\n";
+            if (ctx.scmSpeed > 0.0 || ctx.maxBoostSpeed > 15.0) 
+                r += "  Vol atmospherique : SCM " + JsonExtractionCore::formatNumber(ctx.scmSpeed) + " m/s, maximum " + JsonExtractionCore::formatNumber(ctx.maxBoostSpeed) + " m/s\n";
+            if (ctx.quantumSpeed > 0.0)
+                r += "  Quantum : " + JsonExtractionCore::formatNumber(ctx.quantumSpeed) + " m/s\n";
         }
-        if (intent.wantUtility && ctx.cargoScu > 0.0) r += "\n=== CAPACITES ===\n  Cargo : " + JsonExtractionCore::formatNumber(ctx.cargoScu) + " SCU\n";
+        if (intent.wantUtility && ctx.cargoScu > 0.0)
+            r += "\n=== CAPACITES ===\n  Cargo : " + JsonExtractionCore::formatNumber(ctx.cargoScu) + " SCU\n";
         r += formatComponentList("COMPOSANTS ET EMPLACEMENTS (" + std::to_string(ctx.componentSlots.size()) + ")", ctx.componentSlots);
         if (intent.isGlobal)
         {
             std::string specs;
-            if (ctx.itemSize > 0) specs += "Taille S" + std::to_string(ctx.itemSize);
-            if (ctx.itemGrade > 0) specs += (specs.empty() ? "" : " | ") + std::string("Grade ") + std::to_string(ctx.itemGrade);
-            if (ctx.crewSize > 0) specs += (specs.empty() ? "" : " | ") + std::string("Equipage ") + std::to_string(ctx.crewSize);
-            if (ctx.entityMass > 0.0) specs += (specs.empty() ? "" : " | ") + std::string("Masse ") + JsonExtractionCore::formatNumber(ctx.entityMass) + " kg";
-            if (!specs.empty()) r += "\n=== INFORMATIONS GENERALES ===\n  " + specs + "\n";
+            if (ctx.itemSize > 0) 
+                specs += "Taille S" + std::to_string(ctx.itemSize);
+            if (ctx.itemGrade > 0)
+                specs += (specs.empty() ? "" : " | ") + std::string("Grade ") + std::to_string(ctx.itemGrade);
+            if (ctx.crewSize > 0)
+                specs += (specs.empty() ? "" : " | ") + std::string("Equipage ") + std::to_string(ctx.crewSize);
+            if (ctx.entityMass > 0.0)
+                specs += (specs.empty() ? "" : " | ") + std::string("Masse ") + JsonExtractionCore::formatNumber(ctx.entityMass) + " kg";
+            if (!specs.empty())
+                r += "\n=== INFORMATIONS GENERALES ===\n  " + specs + "\n";
         }
         if (r.empty())
             r = "Aucune statistique exploitable trouvee dans les fichiers associes.\n";
@@ -388,7 +414,8 @@ private:
 
     static std::string formatComponentList(const std::string& heading, const std::vector<ShipComponentSlot>& slots)
     {
-        if (slots.empty()) return {};
+        if (slots.empty())
+            return {};
         std::string result = "\n=== " + heading + " ===\n";
         for (const auto& slot : slots)
         {
@@ -441,13 +468,16 @@ private:
             if (!slot) return std::string("Absent");
             std::string text = "Taille " + sizeText(*slot);
             text += " ; serie : " + (slot->installed.empty() ? std::string("aucun montage renseigne") : slot->installed);
-            if (!slot->allowedTypes.empty()) text += " ; types : " + slot->allowedTypes;
-            if (!slot->restrictions.empty()) text += " ; restrictions : " + slot->restrictions;
+            if (!slot->allowedTypes.empty()) 
+                text += " ; types : " + slot->allowedTypes;
+            if (!slot->restrictions.empty()) 
+                text += " ; restrictions : " + slot->restrictions;
             return text;
         };
         auto signature = [&](const ShipComponentSlot* slot)
         {
-            if (!slot) return std::string{};
+            if (!slot) 
+                return std::string{};
             return sizeText(*slot) + "|" + slot->installed + "|" + slot->allowedTypes + "|" + slot->restrictions;
         };
         auto safe = [](std::string value)
@@ -464,13 +494,17 @@ private:
             const ShipComponentSlot* slotB = rb == right.end() ? nullptr : rb->second;
             const ShipComponentSlot* label = slotA ? slotA : slotB;
             std::string difference;
-            if (!slotA) difference = "Present uniquement sur #2";
-            else if (!slotB) difference = "Present uniquement sur #1";
-            else difference = signature(slotA) == signature(slotB) ? "Identique" : "Configuration differente";
+            if (!slotA) 
+                difference = "Present uniquement sur #2";
+            else if (!slotB)
+                difference = "Present uniquement sur #1";
+            else 
+                difference = signature(slotA) == signature(slotB) ? "Identique" : "Configuration differente";
             out += "  @PORTVS|" + safe(label->category) + "|" + safe(label->name.empty() ? label->internalName : label->name)
                 + "|" + safe(detailText(slotA)) + "|" + safe(detailText(slotB)) + "|" + difference + "\n";
         }
-        if (keys.empty()) out += "  Aucun emplacement de composant exploitable sur les deux vehicules.\n";
+        if (keys.empty())
+            out += "  Aucun emplacement de composant exploitable sur les deux vehicules.\n";
         return out;
     }
 
@@ -529,15 +563,23 @@ private:
         std::string out = formatComparisonRow("[Armure] Pieces", static_cast<double>(profA.armorParts.size()), static_cast<double>(profB.armorParts.size()), "/4", true)
             + formatComparisonRow("[Armure] PV cumules", hpA, hpB, "HP", true);
         double gForceA = 0.0, gForceB = 0.0;
-        for (const auto& part : profA.armorParts) if (part.hasGForceResistance) gForceA += part.gForceResistance;
-        for (const auto& part : profB.armorParts) if (part.hasGForceResistance) gForceB += part.gForceResistance;
+        for (const auto& part : profA.armorParts) 
+            if (part.hasGForceResistance) 
+                gForceA += part.gForceResistance;
+        for (const auto& part : profB.armorParts) 
+            if (part.hasGForceResistance) 
+                gForceB += part.gForceResistance;
         if (gForceA != 0.0 || gForceB != 0.0)
             out += formatComparisonRow("[Armure] Resistance aux forces G cumulee", gForceA * 100.0, gForceB * 100.0, "%", true);
         std::set<std::string> types;
-        for (const auto& kv : redA) types.insert(kv.first);
-        for (const auto& kv : redB) types.insert(kv.first);
-        for (const auto& dt : types) out += formatComparisonRow("[Armure] Reduction degats " + dt, redA[dt], redB[dt], "%", true);
-        if (hasTA || hasTB) out += formatComparisonRow("[Armure] Temp Min", minTA, minTB, "C", false) + formatComparisonRow("[Armure] Temp Max", maxTA, maxTB, "C", true);
+        for (const auto& kv : redA) 
+            types.insert(kv.first);
+        for (const auto& kv : redB) 
+            types.insert(kv.first);
+        for (const auto& dt : types)
+            out += formatComparisonRow("[Armure] Reduction degats " + dt, redA[dt], redB[dt], "%", true);
+        if (hasTA || hasTB) 
+            out += formatComparisonRow("[Armure] Temp Min", minTA, minTB, "C", false) + formatComparisonRow("[Armure] Temp Max", maxTA, maxTB, "C", true);
         return out + formatComparisonRow("[Armure] Stockage total", scuA / 1000.0, scuB / 1000.0, "mSCU", true);
     }
 };

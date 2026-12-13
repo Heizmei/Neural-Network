@@ -14,7 +14,8 @@ class TractorBeamAnalyzer
 public:
     static std::string buildReport(const Json& root)
     {
-        if (ItemCategoryClassifier::classify(root) != ItemCategory::TractorTool) return {};
+        if (ItemCategoryClassifier::classify(root) != ItemCategory::TractorTool)
+            return {};
         const auto actions = findActions(root, "sweaponactionfiretractorbeamparams");
         const bool personal = ItemCategoryClassifier::isPersonalEquipment(root);
         std::ostringstream out;
@@ -37,7 +38,8 @@ public:
             {
                 // Personal tools share a cargo-mode sentinel; it is not their
                 // usable lift rating, so do not present it as a real capacity.
-                if (!personal) appendNumber(out, *cargo, "maxForceOverride", "Force max en mode cargo", "N");
+                if (!personal)
+                    appendNumber(out, *cargo, "maxForceOverride", "Force max en mode cargo", "N");
                 appendNumber(out, *cargo, "maxDistanceOverride", "Portee max en mode cargo", "m");
             }
             const Json* towing = findObjectContainingKey(*action, "towingBeamParams");
@@ -74,8 +76,10 @@ private:
         std::ostringstream out;
         out << std::fixed << std::setprecision(2) << value;
         std::string result = out.str();
-        while (!result.empty() && result.back() == '0') result.pop_back();
-        if (!result.empty() && result.back() == '.') result.pop_back();
+        while (!result.empty() && result.back() == '0')
+            result.pop_back();
+        if (!result.empty() && result.back() == '.') 
+            result.pop_back();
         return result;
     }
     static void appendNumber(std::ostringstream& out, const Json& node, const std::string& key,
@@ -83,7 +87,8 @@ private:
     {
         bool has = false;
         const double value = number(node, key, has);
-        if (has && value != 0.0) out << "    " << label << " : " << format(value) << (unit.empty() ? "" : " " + unit) << "\n";
+        if (has && value != 0.0) 
+            out << "    " << label << " : " << format(value) << (unit.empty() ? "" : " " + unit) << "\n";
     }
     static std::vector<const Json*> findActions(const Json& node, const std::string& token)
     {
@@ -96,11 +101,14 @@ private:
         if (node.is_object())
         {
             const std::string type = TextUtils::toLowerStr(text(node, "_Type_"));
-            if (type.find(token) != std::string::npos) found.push_back(&node);
-            for (auto it = node.begin(); it != node.end(); ++it) collectActions(it.value(), token, found);
+            if (type.find(token) != std::string::npos)
+                found.push_back(&node);
+            for (auto it = node.begin(); it != node.end(); ++it)
+                collectActions(it.value(), token, found);
         }
         else if (node.is_array())
-            for (const auto& item : node) collectActions(item, token, found);
+            for (const auto& item : node)
+                collectActions(item, token, found);
     }
     static const Json* findObjectContainingKey(const Json& node, const std::string& key)
     {
@@ -109,11 +117,13 @@ private:
             auto it = node.find(key);
             if (it != node.end() && it->is_object()) return &*it;
             for (auto child = node.begin(); child != node.end(); ++child)
-                if (const auto* found = findObjectContainingKey(child.value(), key)) return found;
+                if (const auto* found = findObjectContainingKey(child.value(), key))
+                    return found;
         }
         else if (node.is_array())
             for (const auto& item : node)
-                if (const auto* found = findObjectContainingKey(item, key)) return found;
+                if (const auto* found = findObjectContainingKey(item, key))
+                    return found;
         return nullptr;
     }
 };

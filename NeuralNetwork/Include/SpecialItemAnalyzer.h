@@ -21,11 +21,7 @@ using SpecialItemJson = nlohmann::json;
 class SpecialItemAnalyzer
 {
 public:
-    static std::string buildReport(const SpecialItemJson& root,
-        const std::filesystem::path& itemPath,
-        const CatalogData& catalog,
-        const std::unordered_map<std::string, std::string>& localization,
-        bool& suppressStandaloneHealth)
+    static std::string buildReport(const SpecialItemJson& root, const std::filesystem::path& itemPath, const CatalogData& catalog, const std::unordered_map<std::string, std::string>& localization, bool& suppressStandaloneHealth)
     {
         ItemKinds kinds;
         inspectKinds(root, kinds);
@@ -58,14 +54,17 @@ public:
             for (const auto* action : salvageActions)
             {
                 const std::string mode = stringValue(*action, "name");
-                if (!mode.empty()) out << "  Mode : " << mode << "\n";
+                if (!mode.empty())
+                    out << "  Mode : " << mode << "\n";
                 appendNumber(out, *action, "maxHealthRepairRate", "Reparation de coque max", "HP/s");
                 appendNumber(out, *action, "maxDamageMapRepairRate", "Reparation des dommages locaux max", "");
                 appendNumber(out, *action, "healthToAmmoRatio", "Ratio HP par munition", "");
                 appendNumber(out, *action, "materialEfficiency", "Efficacite materielle", "");
                 const SpecialItemJson* range = childObject(*action, "rangeParams");
-                if (range) appendNumber(out, *range, "maxBeamDistance", "Portee max", "m");
-                if (range) appendNumber(out, *range, "maxSensorDistance", "Portee capteur", "m");
+                if (range)
+                    appendNumber(out, *range, "maxBeamDistance", "Portee max", "m");
+                if (range)
+                    appendNumber(out, *range, "maxSensorDistance", "Portee capteur", "m");
             }
         }
 
@@ -114,10 +113,12 @@ private:
                 kinds.weapon = kinds.weapon || type.find("scitemweaponcomponentparams") != std::string::npos;
                 kinds.consumable = kinds.consumable || type.find("scitemconsumableparams") != std::string::npos;
             }
-            for (auto it = node.begin(); it != node.end(); ++it) inspectKinds(it.value(), kinds);
+            for (auto it = node.begin(); it != node.end(); ++it)
+                inspectKinds(it.value(), kinds);
         }
         else if (node.is_array())
-            for (const auto& element : node) inspectKinds(element, kinds);
+            for (const auto& element : node) 
+                inspectKinds(element, kinds);
     }
 
     static std::vector<const SpecialItemJson*> findTyped(const SpecialItemJson& node, const std::string& type)
@@ -134,10 +135,12 @@ private:
             auto it = node.find("_Type_");
             if (it != node.end() && it->is_string() && lower(it->get<std::string>()) == type)
                 found.push_back(&node);
-            for (auto child = node.begin(); child != node.end(); ++child) collectTyped(child.value(), type, found);
+            for (auto child = node.begin(); child != node.end(); ++child)
+                collectTyped(child.value(), type, found);
         }
         else if (node.is_array())
-            for (const auto& element : node) collectTyped(element, type, found);
+            for (const auto& element : node)
+                collectTyped(element, type, found);
     }
 
     static std::vector<const SpecialItemJson*> findTypesContaining(const SpecialItemJson& node, const std::string& token)
@@ -152,11 +155,14 @@ private:
     {
         if (node.is_object())
         {
-            if (lower(stringValue(node, "_Type_")).find(token) != std::string::npos) found.push_back(&node);
-            for (auto child = node.begin(); child != node.end(); ++child) collectTypesContaining(child.value(), token, found);
+            if (lower(stringValue(node, "_Type_")).find(token) != std::string::npos)
+                found.push_back(&node);
+            for (auto child = node.begin(); child != node.end(); ++child)
+                collectTypesContaining(child.value(), token, found);
         }
         else if (node.is_array())
-            for (const auto& element : node) collectTypesContaining(element, token, found);
+            for (const auto& element : node)
+                collectTypesContaining(element, token, found);
     }
 
     static double findNumberRecursive(const SpecialItemJson& node, const std::string& key, bool& found)
@@ -164,12 +170,18 @@ private:
         if (node.is_object())
         {
             auto value = node.find(key);
-            if (value != node.end() && value->is_number()) { found = true; return value->get<double>(); }
+            if (value != node.end() && value->is_number()) {
+                found = true;
+                return value->get<double>();
+            }
             for (auto child = node.begin(); child != node.end(); ++child)
             {
                 bool nested = false;
                 const double result = findNumberRecursive(child.value(), key, nested);
-                if (nested) { found = true; return result; }
+                if (nested) { 
+                    found = true;
+                    return result;
+                }
             }
         }
         else if (node.is_array())
@@ -177,7 +189,10 @@ private:
             {
                 bool nested = false;
                 const double result = findNumberRecursive(element, key, nested);
-                if (nested) { found = true; return result; }
+                if (nested) {
+                    found = true;
+                    return result;
+                }
             }
         return 0.0;
     }
@@ -197,7 +212,8 @@ private:
             {
                 bool has = false;
                 const double value = findNumberRecursive(*component, stat.first, has);
-                if (!has || std::abs(value - 1.0) < 0.0001) continue;
+                if (!has || std::abs(value - 1.0) < 0.0001)
+                    continue;
                 const double pct = (value - 1.0) * 100.0;
                 out << "  " << stat.second << " : x" << numberText(value) << " ("
                     << (pct > 0.0 ? "+" : "") << numberText(pct) << "%)\n";
@@ -229,8 +245,10 @@ private:
         std::ostringstream out;
         out << std::fixed << std::setprecision(2) << value;
         std::string s = out.str();
-        while (!s.empty() && s.back() == '0') s.pop_back();
-        if (!s.empty() && s.back() == '.') s.pop_back();
+        while (!s.empty() && s.back() == '0')
+            s.pop_back();
+        if (!s.empty() && s.back() == '.') 
+            s.pop_back();
         return s;
     }
 
@@ -253,7 +271,8 @@ private:
         {
             const auto candidate = dir / "libs" / "foundry" / "records" / "consumabletypesdatabase" / "consumabletypes.json";
             std::error_code ec;
-            if (std::filesystem::is_regular_file(candidate, ec)) return candidate;
+            if (std::filesystem::is_regular_file(candidate, ec))
+                return candidate;
         }
         return {};
     }
@@ -263,19 +282,23 @@ private:
         if (node.is_object())
         {
             auto it = node.find("_RecordId_");
-            if (it != node.end() && it->is_string() && lower(it->get<std::string>()) == lower(id)) return &node;
+            if (it != node.end() && it->is_string() && lower(it->get<std::string>()) == lower(id))
+                return &node;
             for (auto child = node.begin(); child != node.end(); ++child)
-                if (const auto* found = findRecordById(child.value(), id)) return found;
+                if (const auto* found = findRecordById(child.value(), id))
+                    return found;
         }
         else if (node.is_array())
             for (const auto& element : node)
-                if (const auto* found = findRecordById(element, id)) return found;
+                if (const auto* found = findRecordById(element, id))
+                    return found;
         return nullptr;
     }
 
     static std::string localized(const std::string& value, const std::unordered_map<std::string, std::string>& localization)
     {
-        if (value.empty() || value[0] != '@') return value;
+        if (value.empty() || value[0] != '@')
+            return value;
         auto it = localization.find(lower(value.substr(1)));
         return it == localization.end() ? value.substr(1) : it->second;
     }
@@ -286,14 +309,17 @@ private:
         std::set<std::string>& emitted,
         double consumedMicroScu = 0.0)
     {
-        if (id.empty() || !emitted.insert(lower(id)).second || database.is_discarded()) return;
+        if (id.empty() || !emitted.insert(lower(id)).second || database.is_discarded())
+            return;
         const SpecialItemJson* record = findRecordById(database, id);
-        if (!record) return;
+        if (!record)
+            return;
 
         const std::string typeName = stringValue(*record, "typeName");
         const std::string name = localized(stringValue(*record, "consumableName"), localization);
         out << "    Substance : " << (typeName.empty() ? name : typeName);
-        if (!name.empty() && !typeName.empty() && name != typeName) out << " (" << name << ")";
+        if (!name.empty() && !typeName.empty() && name != typeName)
+            out << " (" << name << ")";
         out << "\n";
 
         auto effects = record->find("effectsPerMicroSCU");
@@ -318,12 +344,14 @@ private:
                     const std::string stat = stringValue(effect, "statType");
                     bool has = false;
                     const double amount = numberValue(effect, "statPointChange", has);
-                    if (has && !stat.empty()) out << "    Effet " << stat << " : " << numberText(amount) << " par microSCU\n";
+                    if (has && !stat.empty())
+                        out << "    Effet " << stat << " : " << numberText(amount) << " par microSCU\n";
                 }
                 else if (effectType == "consumableeffectaddbuffeffect")
                 {
                     const std::string buff = stringValue(effect, "buffType");
-                    if (!buff.empty()) out << "    Effet : " << buff << "\n";
+                    if (!buff.empty())
+                        out << "    Effet : " << buff << "\n";
                 }
             }
         }
@@ -335,12 +363,14 @@ private:
     {
         std::vector<std::pair<std::string, double>> contents;
         collectConsumableContents(component, contents);
-        if (contents.empty()) return;
+        if (contents.empty())
+            return;
         out << "  Effets du consommable :\n";
         const SpecialItemJson* volumeNode = childObject(component, "consumableVolume");
         bool hasVolume = false;
         const double volume = volumeNode ? numberValue(*volumeNode, "microSCU", hasVolume) : 0.0;
-        if (volumeNode) appendNumber(out, *volumeNode, "microSCU", "Volume de la dose", "microSCU");
+        if (volumeNode) 
+            appendNumber(out, *volumeNode, "microSCU", "Volume de la dose", "microSCU");
         std::set<std::string> emitted;
         SpecialItemJson database = loadConsumableDatabase(itemPath, catalog);
         for (const auto& content : contents)
@@ -363,18 +393,22 @@ private:
                     if (!id.empty()) contents.emplace_back(id, hasRatio ? ratio : 1.0);
                 }
             }
-            for (auto it = node.begin(); it != node.end(); ++it) collectConsumableContents(it.value(), contents);
+            for (auto it = node.begin(); it != node.end(); ++it)
+                collectConsumableContents(it.value(), contents);
         }
         else if (node.is_array())
-            for (const auto& element : node) collectConsumableContents(element, contents);
+            for (const auto& element : node)
+                collectConsumableContents(element, contents);
     }
 
     static SpecialItemJson loadConsumableDatabase(const std::filesystem::path& itemPath, const CatalogData& catalog)
     {
         const auto databasePath = findConsumableDatabase(itemPath, catalog);
-        if (databasePath.empty()) return SpecialItemJson{};
+        if (databasePath.empty())
+            return SpecialItemJson{};
         std::ifstream file(databasePath, std::ios::binary);
-        if (!file.is_open()) return SpecialItemJson{};
+        if (!file.is_open())
+            return SpecialItemJson{};
         SpecialItemJson database = SpecialItemJson::parse(file, nullptr, false);
         return database.is_discarded() ? SpecialItemJson{} : database;
     }

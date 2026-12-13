@@ -28,33 +28,35 @@ public:
         bool hasCombatConfigReference = false;
         for (const Json* component : components)
         {
-            // Fire-action records can describe a melee action available to an
-            // FPS character; their presence alone does not make the item a
-            // melee weapon (and can otherwise hide ordinary firearms).
+
             const std::string type = lower(text(*component, "_Type_"));
-            if (type.rfind("sweaponactionfire", 0) == 0) continue;
+            if (type.rfind("sweaponactionfire", 0) == 0)
+                continue;
 
             const std::string reference = text(*component, "meleeCombatConfig");
-            if (reference.empty()) continue;
+            if (reference.empty())
+                continue;
             hasCombatConfigReference = true;
             const std::string uuid = TextUtils::normalizeUuid(reference);
             const auto found = catalog.byUuid.find(uuid);
-            if (found == catalog.byUuid.end()) continue;
+            if (found == catalog.byUuid.end())
+                continue;
             std::ifstream input(found->second, std::ios::binary);
-            if (!input.is_open()) continue;
+            if (!input.is_open())
+                continue;
             Json linked = Json::parse(input, nullptr, false);
-            if (!linked.is_discarded()) linkedRecords.push_back(std::move(linked));
+            if (!linked.is_discarded())
+                linkedRecords.push_back(std::move(linked));
         }
 
-        // A substring match on a DataCore type is only a hint. Require either
-        // explicit item metadata or a real combat-config link before claiming
-        // that this record is a melee item.
-        if (!explicitlyMelee && !hasCombatConfigReference) return {};
-
+        if (!explicitlyMelee && !hasCombatConfigReference)
+            return {};
         std::ostringstream details;
         bool wroteModes = appendModes(root, details);
-        for (const auto& linked : linkedRecords) wroteModes = appendModes(linked, details) || wroteModes;
-        if (!explicitlyMelee && !wroteModes) return {};
+        for (const auto& linked : linkedRecords)
+            wroteModes = appendModes(linked, details) || wroteModes;
+        if (!explicitlyMelee && !wroteModes)
+            return {};
 
         std::ostringstream out;
         out << "\n=== ARME DE CORPS A CORPS ===\n";
@@ -63,7 +65,8 @@ public:
             for (const Json* component : components)
             {
                 const std::string type = lower(text(*component, "_Type_"));
-                if (type.rfind("sweaponactionfire", 0) == 0) continue;
+                if (type.rfind("sweaponactionfire", 0) == 0)
+                    continue;
                 appendNumber(out, *component, "attackImpulse", "Impulsion d'attaque", "");
             }
         }
@@ -97,8 +100,10 @@ private:
         std::ostringstream out;
         out << std::fixed << std::setprecision(2) << value;
         std::string s = out.str();
-        while (!s.empty() && s.back() == '0') s.pop_back();
-        if (!s.empty() && s.back() == '.') s.pop_back();
+        while (!s.empty() && s.back() == '0')
+            s.pop_back();
+        if (!s.empty() && s.back() == '.')
+            s.pop_back();
         return s;
     }
     static void appendNumber(std::ostringstream& out, const Json& node, const std::string& key,
@@ -106,7 +111,8 @@ private:
     {
         bool has = false;
         const double value = number(node, key, has);
-        if (has && value != 0.0) out << "  " << label << " : " << format(value) << (unit.empty() ? "" : " " + unit) << "\n";
+        if (has && value != 0.0)
+            out << "  " << label << " : " << format(value) << (unit.empty() ? "" : " " + unit) << "\n";
     }
     static bool attachDefMentionsMelee(const Json& node)
     {
@@ -117,12 +123,17 @@ private:
             {
                 const std::string typeAndSubtype = lower(text(*attach, "Type") + " " + text(*attach, "SubType"));
                 const std::string tags = lower(text(*attach, "Tags"));
-                if (hasMeleeMarker(typeAndSubtype) || hasMeleeMarker(tags)) return true;
+                if (hasMeleeMarker(typeAndSubtype) || hasMeleeMarker(tags))
+                    return true;
             }
-            for (auto it = node.begin(); it != node.end(); ++it) if (attachDefMentionsMelee(it.value())) return true;
+            for (auto it = node.begin(); it != node.end(); ++it)
+                if (attachDefMentionsMelee(it.value()))
+                    return true;
         }
         else if (node.is_array())
-            for (const auto& item : node) if (attachDefMentionsMelee(item)) return true;
+            for (const auto& item : node)
+                if (attachDefMentionsMelee(item)) 
+                    return true;
         return false;
     }
     static bool attachDefTypeOrSubtypeMentionsMelee(const Json& node)
@@ -131,13 +142,16 @@ private:
         {
             auto attach = node.find("AttachDef");
             if (attach != node.end() && attach->is_object() &&
-                hasMeleeMarker(lower(text(*attach, "Type") + " " + text(*attach, "SubType")))) return true;
+                hasMeleeMarker(lower(text(*attach, "Type") + " " + text(*attach, "SubType")))) 
+                return true;
             for (auto it = node.begin(); it != node.end(); ++it)
-                if (attachDefTypeOrSubtypeMentionsMelee(it.value())) return true;
+                if (attachDefTypeOrSubtypeMentionsMelee(it.value()))
+                    return true;
         }
         else if (node.is_array())
             for (const auto& item : node)
-                if (attachDefTypeOrSubtypeMentionsMelee(item)) return true;
+                if (attachDefTypeOrSubtypeMentionsMelee(item))
+                    return true;
         return false;
     }
     static std::vector<const Json*> findTypesContaining(const Json& node, const std::string& token)
@@ -150,24 +164,30 @@ private:
     {
         if (node.is_object())
         {
-            if (lower(text(node, "_Type_")).find(token) != std::string::npos) found.push_back(&node);
-            for (auto it = node.begin(); it != node.end(); ++it) collectTypesContaining(it.value(), token, found);
+            if (lower(text(node, "_Type_")).find(token) != std::string::npos)
+                found.push_back(&node);
+            for (auto it = node.begin(); it != node.end(); ++it)
+                collectTypesContaining(it.value(), token, found);
         }
         else if (node.is_array())
-            for (const auto& item : node) collectTypesContaining(item, token, found);
+            for (const auto& item : node)
+                collectTypesContaining(item, token, found);
     }
     static const Json* findArrayContainingKey(const Json& node, const std::string& key)
     {
         if (node.is_object())
         {
             auto value = node.find(key);
-            if (value != node.end() && value->is_array()) return &*value;
+            if (value != node.end() && value->is_array()) 
+                return &*value;
             for (auto it = node.begin(); it != node.end(); ++it)
-                if (const auto* result = findArrayContainingKey(it.value(), key)) return result;
+                if (const auto* result = findArrayContainingKey(it.value(), key))
+                    return result;
         }
         else if (node.is_array())
             for (const auto& item : node)
-                if (const auto* result = findArrayContainingKey(item, key)) return result;
+                if (const auto* result = findArrayContainingKey(item, key))
+                    return result;
         return nullptr;
     }
     static double findDamage(const Json& node, const std::string& key, bool& found)
@@ -175,12 +195,18 @@ private:
         if (node.is_object())
         {
             auto value = node.find(key);
-            if (value != node.end() && value->is_number()) { found = true; return value->get<double>(); }
+            if (value != node.end() && value->is_number()) { 
+                found = true;
+                return value->get<double>(); 
+            }
             for (auto it = node.begin(); it != node.end(); ++it)
             {
                 bool nested = false;
                 const double result = findDamage(it.value(), key, nested);
-                if (nested) { found = true; return result; }
+                if (nested) {
+                    found = true;
+                    return result;
+                }
             }
         }
         else if (node.is_array())
@@ -188,7 +214,10 @@ private:
             {
                 bool nested = false;
                 const double result = findDamage(item, key, nested);
-                if (nested) { found = true; return result; }
+                if (nested) {
+                    found = true;
+                    return result;
+                }
             }
         return 0.0;
     }
@@ -203,7 +232,8 @@ private:
         {
             bool found = false;
             const double value = findDamage(node, type.first, found);
-            if (found && value > 0.0) out << "    " << type.second << " : " << format(value) << "\n";
+            if (found && value > 0.0) 
+                out << "    " << type.second << " : " << format(value) << "\n";
         }
     }
     static bool appendModes(const Json& node, std::ostringstream& out)
@@ -213,7 +243,8 @@ private:
         {
             const Json* attackModes = findArrayContainingKey(node, "attackModes");
             if (attackModes && attackModes->is_array())
-                for (const auto& mode : *attackModes) modes.push_back(&mode);
+                for (const auto& mode : *attackModes)
+                    modes.push_back(&mode);
         }
         for (size_t i = 0; i < modes.size(); ++i)
         {
